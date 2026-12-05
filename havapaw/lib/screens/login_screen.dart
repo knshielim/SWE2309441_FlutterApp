@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
@@ -62,16 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
               hintText: 'enter_email_hint'.tr(),
               prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textGrey),
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'email_required'.tr();
-              }
-              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-              if (!emailRegex.hasMatch(value.trim())) {
-                return 'invalid_email'.tr();
-              }
-              return null;
-            },
+            autocorrect: false,
+            validator: Validators.email,
           ),
         ),
         actions: [
@@ -268,12 +261,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         hintText: 'enter_email_hint'.tr(),
                         prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textGrey),
                       ),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'email_required'.tr();
-                        final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                        if (!emailRegex.hasMatch(v.trim())) return 'enter_valid_email'.tr();
-                        return null;
-                      },
+                      autocorrect: false,
+                      validator: Validators.email,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -291,10 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                         ),
                       ),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return 'password_required'.tr();
-                        return null;
-                      },
+                      validator: Validators.loginPassword,
                     ),
                     const SizedBox(height: 6),
                     Align(
