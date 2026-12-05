@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
@@ -126,12 +127,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   hintText: 'enter_full_name_hint'.tr(),
                   prefixIcon: const Icon(Icons.person_outline, color: AppColors.textGrey),
                 ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'name_required'.tr();
-                  if (v.trim().length < 2) return 'Name must be at least 2 characters';
-                  if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(v.trim())) return 'Name should only contain letters';
-                  return null;
-                },
+                textCapitalization: TextCapitalization.words,
+                maxLength: 50,
+                validator: Validators.personName,
               ),
               const SizedBox(height: 16),
               _buildLabel('email_address'.tr()),
@@ -143,12 +141,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   hintText: 'enter_email_hint'.tr(),
                   prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textGrey),
                 ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'email_required'.tr();
-                  final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                  if (!emailRegex.hasMatch(v.trim())) return 'enter_valid_email'.tr();
-                  return null;
-                },
+                autocorrect: false,
+                validator: Validators.email,
               ),
               const SizedBox(height: 16),
               _buildLabel('password'.tr()),
@@ -167,14 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'password_required'.tr();
-                  if (v.length < 8) return 'Password must be at least 8 characters';
-                  if (!v.contains(RegExp(r'[A-Z]'))) return 'Password must contain at least one uppercase letter';
-                  if (!v.contains(RegExp(r'[a-z]'))) return 'Password must contain at least one lowercase letter';
-                  if (!v.contains(RegExp(r'[0-9]'))) return 'Password must contain at least one number';
-                  return null;
-                },
+                validator: (v) => Validators.newPassword(v),
               ),
               const SizedBox(height: 16),
               _buildLabel('confirm_password'.tr()),
@@ -193,11 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                   ),
                 ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'confirm_password_required'.tr();
-                  if (v != _passwordController.text) return 'passwords_do_not_match'.tr();
-                  return null;
-                },
+                validator: (v) => Validators.confirmPassword(v, _passwordController.text),
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 16),
