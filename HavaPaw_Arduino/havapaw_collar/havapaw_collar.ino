@@ -144,6 +144,23 @@ bool connectWifi() {
     notifyStatus("WIFI_OK");
     return true;
   }
+  // Say why: is the network visible at all (the ESP32 only sees 2.4 GHz), and the last error
+  Serial.printf("WiFi failed, status %d. Scanning...\n", (int)WiFi.status());
+  WiFi.disconnect();
+  int n = WiFi.scanNetworks();
+  int found = -1;
+  for (int i = 0; i < n; i++) {
+    if (WiFi.SSID(i) == wifiSsid) found = i;
+  }
+  if (found >= 0) {
+    Serial.printf("  '%s' is visible (signal %d dBm, channel %d) -> check the Wi-Fi password\n",
+                  wifiSsid.c_str(), WiFi.RSSI(found), WiFi.channel(found));
+  } else {
+    Serial.printf("  '%s' NOT visible -> hotspot off, out of range or 5 GHz only. Networks seen:\n",
+                  wifiSsid.c_str());
+    for (int i = 0; i < n && i < 10; i++) Serial.printf("    %s (%d dBm)\n", WiFi.SSID(i).c_str(), WiFi.RSSI(i));
+  }
+  WiFi.scanDelete();
   notifyStatus("WIFI_FAIL");
   return false;
 }
