@@ -1,3 +1,4 @@
+import '../utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -159,7 +160,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   hintText: 'e.g. John Doe',
                   prefixIcon: const Icon(Icons.person_rounded, color: AppColors.textGrey),
                 ),
-                validator: (v) => v == null || v.isEmpty ? 'required'.tr() : null,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 50,
+                validator: Validators.personName,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -170,6 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   hintText: 'e.g. +60123456789',
                   prefixIcon: const Icon(Icons.phone_rounded, color: AppColors.textGrey),
                 ),
+                validator: Validators.phone,
               ),
               const SizedBox(height: 14),
               InkWell(
@@ -199,6 +203,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   hintText: 'Your address',
                   prefixIcon: const Icon(Icons.location_on_rounded, color: AppColors.textGrey),
                 ),
+                maxLength: 200,
+                validator: (v) => Validators.text(v, min: 5, max: 200, optional: true),
               ),
               const SizedBox(height: 24),
               ElevatedButton(

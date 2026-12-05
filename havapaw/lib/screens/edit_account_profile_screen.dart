@@ -1,3 +1,4 @@
+import '../utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
@@ -128,7 +129,9 @@ class _EditAccountProfileScreenState extends State<EditAccountProfileScreen> {
                     hintText: 'e.g. John Doe',
                     prefixIcon: Icon(Icons.person_rounded, color: AppColors.textGrey),
                   ),
-                  validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 50,
+                  validator: Validators.personName,
                 ),
                 const SizedBox(height: 14),
 
@@ -150,6 +153,7 @@ class _EditAccountProfileScreenState extends State<EditAccountProfileScreen> {
                     hintText: 'e.g. +60123456789',
                     prefixIcon: Icon(Icons.phone_rounded, color: AppColors.textGrey),
                   ),
+                  validator: Validators.phone,
                 ),
                 const SizedBox(height: 24),
 

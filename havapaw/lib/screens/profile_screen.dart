@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -579,6 +580,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
   late TextEditingController _collarCtrl;
   String _petType = 'Dog';
   bool _isLoading = false;
+  bool _submitted = false;
   final _imagePicker = ImagePicker();
   File? _selectedImage;
   String? _existingImageBase64;
@@ -615,7 +617,9 @@ class _PetFormSheetState extends State<_PetFormSheet> {
  
   // Saves the pet form to Firebase.
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _submitted = true);
+    final formOk = _formKey.currentState!.validate();
+    if (!formOk || _birthdayCtrl.text.trim().isEmpty) return;
     setState(() => _isLoading = true);
     
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -643,9 +647,9 @@ class _PetFormSheetState extends State<_PetFormSheet> {
       type: _petType,
       breed: _selectedBreed ?? '',
       birthday: _birthdayCtrl.text.trim(),
-      weight: double.tryParse(_weightCtrl.text) ?? 0,
-      length: double.tryParse(_lengthCtrl.text) ?? 0,
-      height: double.tryParse(_heightCtrl.text) ?? 0,
+      weight: Validators.parseNumber(_weightCtrl.text) ?? 0,
+      length: Validators.parseNumber(_lengthCtrl.text) ?? 0,
+      height: Validators.parseNumber(_heightCtrl.text) ?? 0,
       collarId: _collarCtrl.text.trim(),
       ownerId: uid,
       imageBase64: imageBase64,
@@ -767,11 +771,9 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(hintText: 'pet_name_hint'.tr(), prefixIcon: const Icon(Icons.pets, color: AppColors.textGrey)),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'name_required'.tr();
-                  if (v.trim().length < 2) return 'Name must be at least 2 characters';
-                  return null;
-                },
+                textCapitalization: TextCapitalization.words,
+                maxLength: 30,
+                validator: (v) => Validators.text(v, min: 1, max: 30),
               ),
               const SizedBox(height: 14),
  
@@ -828,7 +830,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.divider)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     prefixIcon: const Icon(Icons.cake_rounded, color: AppColors.textGrey),
-                    errorText: _birthdayCtrl.text.isEmpty ? 'Birthday is required' : null,
+                    errorText: _submitted && _birthdayCtrl.text.isEmpty ? 'v_birthday_required'.tr() : null,
                   ),
                   child: Text(
                     _birthdayCtrl.text.isEmpty ? 'select_birthday'.tr() : _birthdayCtrl.text,
@@ -847,6 +849,8 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               TextFormField(
                 controller: _collarCtrl,
                 decoration: InputDecoration(hintText: 'collar_id_hint'.tr(), prefixIcon: const Icon(Icons.nfc_rounded, color: AppColors.textGrey)),
+                autocorrect: false,
+                validator: Validators.collarId,
               ),
               const SizedBox(height: 14),
  
@@ -857,45 +861,27 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               const SizedBox(height: 4),
               TextFormField(
                 controller: _weightCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(hintText: 'weight_hint'.tr()),
-                validator: (v) {
-                  if (v != null && v.isNotEmpty) {
-                    final weight = double.tryParse(v);
-                    if (weight == null || weight <= 0) return 'Invalid weight';
-                  }
-                  return null;
-                },
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(hintText: 'weight_hint'.tr(), suffixText: 'kg'),
+                validator: (v) => Validators.number(v, min: 0.1, max: 150, optional: true, unit: 'kg'),
               ),
               const SizedBox(height: 10),
               _label('length'.tr()),
               const SizedBox(height: 4),
               TextFormField(
                 controller: _lengthCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(hintText: 'length_hint'.tr()),
-                validator: (v) {
-                  if (v != null && v.isNotEmpty) {
-                    final length = double.tryParse(v);
-                    if (length == null || length <= 0) return 'Invalid length';
-                  }
-                  return null;
-                },
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(hintText: 'length_hint'.tr(), suffixText: 'cm'),
+                validator: (v) => Validators.number(v, min: 0.1, max: 250, optional: true, unit: 'cm'),
               ),
               const SizedBox(height: 10),
               _label('height'.tr()),
               const SizedBox(height: 4),
               TextFormField(
                 controller: _heightCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(hintText: 'height_hint'.tr()),
-                validator: (v) {
-                  if (v != null && v.isNotEmpty) {
-                    final height = double.tryParse(v);
-                    if (height == null || height <= 0) return 'Invalid height';
-                  }
-                  return null;
-                },
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(hintText: 'height_hint'.tr(), suffixText: 'cm'),
+                validator: (v) => Validators.number(v, min: 0.1, max: 150, optional: true, unit: 'cm'),
               ),
               const SizedBox(height: 24),
 
