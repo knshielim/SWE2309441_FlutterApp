@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
@@ -32,6 +33,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
   List<DailySummary> _summaries = [];
   MLClassificationResult? _mlResult;
   CalibratedBaseline? _calibration;
+  String? _loadError;
 
   @override
   void initState() {
@@ -40,58 +42,62 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
   }
 
   Future<void> _loadInsights() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
+    // Each step is separate, so one failure does not hide the rest of the page
     try {
-      // Load pet data
       final pet = await PetService.getPetById(widget.petId);
-      setState(() => _pet = pet);
-
       final recentData = await CollarDataService.getCollarDataForPet(widget.petId, limit: 50).first;
-      final summaries = await DailySummaryService.streamForPet(widget.petId).first;
-      final historicalData = recentData;
+      List<DailySummary> summaries = const [];
+      try {
+        summaries = await DailySummaryService.streamForPet(widget.petId).first;
+      } catch (e) {
+        debugPrint('Daily summaries unavailable: $e');
+      }
 
-      if (pet != null && recentData.isNotEmpty) {
-        // Generate AI insights
-        final insights = await AIHealthInsightsService.generateHealthInsights(
-          pet,
-          recentData,
-          historicalData,
-          summaries: summaries,
-        );
-
-        // Generate health summary
-        final summary = AIHealthInsightsService.generateHealthSummary(pet, insights);
-
-        final mlResult = await MLHealthClassifierService.classify(
-          recentData.first,
-          pet,
-          historicalData,
-          summaries: summaries,
-        );
-
-        // 30-day baseline personalization status (proposal Phase 4)
-        final calibration = BaselineCalibrationService.calibrateFromSummaries(pet, summaries);
-
+      if (pet == null || recentData.isEmpty) {
         setState(() {
-          _insights = insights;
-          _healthSummary = summary;
-          _latestReading = recentData.first;
-          _historicalData = historicalData;
-          _summaries = summaries;
-          _mlResult = mlResult;
-          _calibration = calibration;
-          _hasData = true;
-        });
-      } else {
-        setState(() {
+          _pet = pet;
           _hasData = false;
         });
+        return;
       }
+
+      List<HealthInsight> insights = const [];
+      String summary = '';
+      try {
+        insights = await AIHealthInsightsService.generateHealthInsights(pet, recentData, recentData, summaries: summaries);
+        summary = AIHealthInsightsService.generateHealthSummary(pet, insights);
+      } catch (e) {
+        debugPrint('Insights failed: $e');
+      }
+
+      MLClassificationResult? mlResult;
+      try {
+        mlResult = await MLHealthClassifierService.classify(recentData.first, pet, recentData, summaries: summaries);
+      } catch (e) {
+        debugPrint('ML classification failed: $e');
+      }
+
+      setState(() {
+        _pet = pet;
+        _insights = insights;
+        _healthSummary = summary;
+        _latestReading = recentData.first;
+        _historicalData = recentData;
+        _summaries = summaries;
+        _mlResult = mlResult;
+        _calibration = BaselineCalibrationService.calibrateFromSummaries(pet, summaries);
+        _hasData = true;
+      });
     } catch (e) {
       debugPrint('Error loading AI insights: $e');
+      setState(() => _loadError = e.toString());
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -135,7 +141,9 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                 ],
               ),
             )
-          : !_hasData
+          : _loadError != null
+              ? _LoadErrorCard(message: _loadError!, onRetry: _loadInsights)
+              : !_hasData
               ? _ConnectCollarPrompt(petName: _pet?.name ?? 'your pet')
               : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
@@ -736,8 +744,11 @@ class _AIQueryCardState extends State<_AIQueryCard> {
         _isProcessing = false;
       });
     } catch (e) {
+      // Show the server's reason so problems (e.g. OpenAI key or credit) can be fixed
+      final detail = e is FirebaseFunctionsException ? '${e.code}: ${e.message ?? ''}' : e.toString();
+      debugPrint('Virtual Vet failed: $detail');
       setState(() {
-        _error = 'virtual_vet_unavailable'.tr();
+        _error = '${'virtual_vet_unavailable'.tr()}\n($detail)';
         _isProcessing = false;
       });
     }
@@ -972,6 +983,40 @@ class _ConnectCollarPrompt extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoadErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _LoadErrorCard({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 48, color: AppColors.alertRed.withValues(alpha: 0.7)),
+            const SizedBox(height: 12),
+            Text('error_loading_data'.tr(),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+            const SizedBox(height: 6),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text('refresh'.tr()),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryTeal, foregroundColor: Colors.white),
             ),
           ],
         ),
