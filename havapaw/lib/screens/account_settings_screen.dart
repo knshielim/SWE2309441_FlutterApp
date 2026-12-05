@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
@@ -215,7 +216,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
               labelText: 'current_password'.tr(),
               prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.textGrey),
             ),
-            validator: (v) => v == null || v.isEmpty ? 'required'.tr() : null,
+            validator: Validators.loginPassword,
           ),
           const SizedBox(height: 14),
 
@@ -226,15 +227,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
               labelText: 'new_password'.tr(),
               prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.textGrey),
             ),
-            validator: (v) {
-              if (v == null || v.isEmpty) return 'required'.tr();
-              if (v == _currentPasswordCtrl.text) return 'New password must be different from current password';
-              if (v.length < 8) return 'Password must be at least 8 characters';
-              if (!v.contains(RegExp(r'[A-Z]'))) return 'Password must contain at least one uppercase letter';
-              if (!v.contains(RegExp(r'[a-z]'))) return 'Password must contain at least one lowercase letter';
-              if (!v.contains(RegExp(r'[0-9]'))) return 'Password must contain at least one number';
-              return null;
-            },
+            validator: (v) => Validators.newPassword(v, mustDifferFrom: _currentPasswordCtrl.text),
           ),
           const SizedBox(height: 14),
 
@@ -245,11 +238,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
               labelText: 'confirm_new_password'.tr(),
               prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.textGrey),
             ),
-            validator: (v) {
-              if (v == null || v.isEmpty) return 'required'.tr();
-              if (v != _newPasswordCtrl.text) return 'passwords_not_match'.tr();
-              return null;
-            },
+            validator: (v) => Validators.confirmPassword(v, _newPasswordCtrl.text),
           ),
           const SizedBox(height: 24),
 
@@ -288,11 +277,11 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
               labelText: 'new_email'.tr(),
               prefixIcon: const Icon(Icons.email_rounded, color: AppColors.textGrey),
             ),
+            autocorrect: false,
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'required'.tr();
-              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-              if (!emailRegex.hasMatch(v.trim())) return 'invalid_email'.tr();
-              if (v.trim() == _auth.currentUser?.email) return 'New email must be different from current email';
+              final error = Validators.email(v);
+              if (error != null) return error;
+              if (v!.trim().toLowerCase() == _auth.currentUser?.email?.toLowerCase()) return 'v_email_same'.tr();
               return null;
             },
           ),
@@ -305,7 +294,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
               labelText: 'current_password'.tr(),
               prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.textGrey),
             ),
-            validator: (v) => v == null || v.isEmpty ? 'required'.tr() : null,
+            validator: Validators.loginPassword,
           ),
           const SizedBox(height: 24),
 

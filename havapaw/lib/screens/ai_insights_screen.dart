@@ -724,7 +724,11 @@ class _AIQueryCardState extends State<_AIQueryCard> {
     final query = _queryController.text.trim();
     final pet = widget.pet;
     final reading = widget.latestReading;
-    if (query.isEmpty || pet == null || reading == null) return;
+    if (pet == null || reading == null) return;
+    if (query.length < 3) {
+      setState(() => _error = 'v_question_short'.tr());
+      return;
+    }
 
     setState(() {
       _isProcessing = true;
@@ -799,6 +803,7 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _queryController,
+                  maxLength: 500,
                   decoration: InputDecoration(
                     hintText: 'ask_question_hint'.tr(),
                     filled: true,

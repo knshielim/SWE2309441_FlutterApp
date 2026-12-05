@@ -1,3 +1,4 @@
+import '../utils/validators.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -373,6 +374,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
   Future<(String, String)?> _askWifiCredentials() async {
     final ssidCtrl = TextEditingController();
     final passCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     var obscure = true;
 
     return showDialog<(String, String)>(
@@ -385,7 +387,9 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
               title: Text('wifi_credentials_title'.tr()),
-              content: Column(
+              content: Form(
+                key: formKey,
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -393,18 +397,25 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
                     style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
+                  TextFormField(
                     controller: ssidCtrl,
+                    autocorrect: false,
+                    maxLength: 32,
                     decoration: InputDecoration(
                       labelText: 'wifi_ssid'.tr(),
+                      helperText: 'wifi_ssid_helper'.tr(),
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
+                    validator: Validators.wifiSsid,
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  TextFormField(
                     controller: passCtrl,
                     obscureText: obscure,
+                    autocorrect: false,
+                    maxLength: 63,
+                    validator: Validators.wifiPassword,
                     decoration: InputDecoration(
                       labelText: 'wifi_password'.tr(),
                       border: OutlineInputBorder(
@@ -417,6 +428,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
                     ),
                   ),
                 ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -425,9 +437,8 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    final ssid = ssidCtrl.text.trim();
-                    if (ssid.isEmpty) return;
-                    Navigator.pop(ctx, (ssid, passCtrl.text));
+                    if (!formKey.currentState!.validate()) return;
+                    Navigator.pop(ctx, (ssidCtrl.text.trim(), passCtrl.text));
                   },
                   child: Text('continue'.tr(),
                       style: const TextStyle(color: AppColors.primaryTeal)),

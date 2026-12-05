@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1041,11 +1042,8 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                         hintText: 'zone_name_hint'.tr(),
                         prefixIcon: const Icon(Icons.location_city_rounded, color: AppColors.textGrey),
                       ),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'required'.tr();
-                        if (v.trim().length < 2) return 'Name must be at least 2 characters';
-                        return null;
-                      },
+                      maxLength: 30,
+                      validator: (v) => Validators.text(v, min: 2, max: 30),
                     ),
                     const SizedBox(height: 20),
 
@@ -1091,12 +1089,8 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                                 });
                               }
                             },
-                            validator: (v) {
-                              if (v == null || v.trim().isEmpty) return 'required'.tr();
-                              final radius = double.tryParse(v);
-                              if (radius == null || radius < 10 || radius > 1000) return 'Invalid radius (10-10000 meters)';
-                              return null;
-                            },
+                            autovalidateMode: AutovalidateMode.onUserInteraction,
+                            validator: (v) => Validators.number(v, min: 10, max: 1000, unit: 'm'),
                           ),
                         ),
                       ],

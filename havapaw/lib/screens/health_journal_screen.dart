@@ -1,4 +1,5 @@
 // Health journal: weekly summary, weight chart and a timeline of alerts, check-ins and notes
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -153,25 +154,27 @@ class HealthJournalScreen extends StatelessWidget {
 
   void _showWeightDialog(BuildContext context) {
     final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('journal_log_weight'.tr()),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(suffixText: 'kg', hintText: 'journal_weight_hint'.tr()),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(suffixText: 'kg', hintText: 'journal_weight_hint'.tr()),
+            validator: (v) => Validators.number(v, min: 0.1, max: 150, unit: 'kg'),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text('cancel'.tr())),
           TextButton(
             onPressed: () async {
-              final kg = double.tryParse(controller.text.replaceAll(',', '.'));
-              if (kg == null || kg <= 0 || kg > 150) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('journal_weight_invalid'.tr())));
-                return;
-              }
+              if (!formKey.currentState!.validate()) return;
+              final kg = Validators.parseNumber(controller.text)!;
               Navigator.pop(dialogContext);
               try {
                 await JournalService.addWeight(petId, kg);
@@ -470,6 +473,7 @@ class _NoteSheetState extends State<_NoteSheet> {
   final _controller = TextEditingController();
   String _tag = JournalEntry.noteTags.first;
   bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -478,13 +482,21 @@ class _NoteSheetState extends State<_NoteSheet> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'v_note_required'.tr());
+      return;
+    }
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
     try {
       await JournalService.add(JournalEntry(
         petId: widget.petId,
         kind: JournalEntry.kindNote,
         tag: _tag,
-        text: _controller.text.trim(),
+        text: text,
         createdAt: DateTime.now(),
       ));
       if (mounted) Navigator.pop(context);
@@ -526,8 +538,12 @@ class _NoteSheetState extends State<_NoteSheet> {
             controller: _controller,
             maxLines: 3,
             maxLength: 300,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             decoration: InputDecoration(
               hintText: 'journal_note_hint'.tr(),
+              errorText: _error,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),

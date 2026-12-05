@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,7 +9,7 @@ import '../services/pet_service.dart';
 import '../services/medication_service.dart';
 import '../services/selected_pet_service.dart';
 import '../services/health_intelligence_service.dart';
-import '../services/emergency_mode_service.dart';
+import '../widgets/emergency_card.dart';
 import '../services/daily_summary_service.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
@@ -427,203 +428,9 @@ class _HealthContent extends StatelessWidget {
               ),
             const SizedBox(height: 16),
 
-            // Emergency Mode section
+            // Emergency mode: lost or seriously unwell pet
             if (petId.isNotEmpty)
-              StreamBuilder<Map<String, dynamic>>(
-                stream: EmergencyModeService.getEmergencyStatus(petId),
-                builder: (context, emergencySnapshot) {
-                  final emergencyStatus = emergencySnapshot.data ?? {};
-                  final isEmergencyMode = emergencyStatus['emergencyMode'] ?? false;
-                  final isSharingLocation = emergencyStatus['sharingLiveLocation'] ?? false;
-
-                  return Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: isEmergencyMode
-                          ? const LinearGradient(
-                              colors: [AppColors.alertRed, Color(0xFFDC2626)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: isEmergencyMode ? null : AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isEmergencyMode ? AppColors.alertRed : AppColors.divider,
-                        width: isEmergencyMode ? 2 : 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isEmergencyMode
-                              ? AppColors.alertRed.withValues(alpha: 0.2)
-                              : Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: isEmergencyMode
-                                        ? Colors.white.withValues(alpha: 0.2)
-                                        : AppColors.alertRed.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    Icons.emergency_rounded,
-                                    color: isEmergencyMode ? Colors.white : AppColors.alertRed,
-                                    size: 22,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  'emergency_mode'.tr(),
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: isEmergencyMode ? Colors.white : AppColors.slateDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (isEmergencyMode)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'active'.tr(),
-                                      style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w700),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () async {
-                                  if (isEmergencyMode) {
-                                    await EmergencyModeService.deactivateEmergencyMode(petId);
-                                  } else {
-                                    await EmergencyModeService.activateEmergencyMode(
-                                      petId: petId,
-                                      level: EmergencyLevel.warning,
-                                      currentData: collarData,
-                                    );
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: isEmergencyMode ? Colors.white : AppColors.alertRed,
-                                  foregroundColor: isEmergencyMode ? AppColors.alertRed : Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(isEmergencyMode ? Icons.check_circle_rounded : Icons.emergency_rounded, size: 18),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      isEmergencyMode ? 'deactivate'.tr() : 'activate'.tr(),
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () async {
-                                  if (isSharingLocation) {
-                                    await EmergencyModeService.stopSharingLiveLocation(petId);
-                                  } else {
-                                    await EmergencyModeService.shareLiveLocation(petId);
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: isEmergencyMode
-                                      ? Colors.white.withValues(alpha: 0.2)
-                                      : AppColors.primaryTeal,
-                                  foregroundColor: isEmergencyMode ? Colors.white : Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(isSharingLocation ? Icons.location_disabled_rounded : Icons.share_location_rounded, size: 18),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      isSharingLocation ? 'stop_sharing'.tr() : 'share_location'.tr(),
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (isEmergencyMode) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.info_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'emergency_active_desc'.tr(),
-                                    style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
+              EmergencyCard(petId: petId, pet: pet, latestReading: collarData),
             const SizedBox(height: 16),
 
             // Weight card
@@ -1114,6 +921,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isLoading = false;
+  bool _submitted = false;
 
   final _frequencies = ['once_daily'.tr(), 'twice_daily'.tr(), 'three_times_daily'.tr(), 'every_8_hours'.tr(), 'every_12_hours'.tr(), 'as_needed'.tr(), 'weekly'.tr()];
 
@@ -1139,8 +947,13 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
   }
 
   // Saves the medication form to Firebase.
+  bool get _endBeforeStart =>
+      _startDate != null && _endDate != null && _endDate!.isBefore(_startDate!);
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _submitted = true);
+    final formOk = _formKey.currentState!.validate();
+    if (!formOk || _startDate == null || _endBeforeStart) return;
     setState(() => _isLoading = true);
     
     final medication = Medication(
@@ -1210,11 +1023,8 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   hintText: 'medication_name_hint'.tr(),
                   prefixIcon: const Icon(Icons.medication_rounded, color: AppColors.textGrey),
                 ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'required'.tr();
-                  if (v.trim().length < 2) return 'Name must be at least 2 characters';
-                  return null;
-                },
+                maxLength: 50,
+                validator: (v) => Validators.text(v, min: 2, max: 50),
               ),
               const SizedBox(height: 14),
 
@@ -1225,11 +1035,8 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   hintText: 'dosage_hint'.tr(),
                   prefixIcon: const Icon(Icons.science_rounded, color: AppColors.textGrey),
                 ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'required'.tr();
-                  if (v.trim().length < 2) return 'Dosage must be at least 2 characters';
-                  return null;
-                },
+                maxLength: 40,
+                validator: (v) => Validators.text(v, min: 1, max: 40),
               ),
               const SizedBox(height: 14),
 
@@ -1241,7 +1048,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                 ),
                 items: _frequencies.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
                 onChanged: (v) => setState(() => _frequencyCtrl.text = v ?? ''),
-                validator: (v) => v == null || v.isEmpty ? 'required'.tr() : null,
+                validator: (v) => v == null || v.isEmpty ? 'v_required'.tr() : null,
               ),
               const SizedBox(height: 14),
 
@@ -1251,7 +1058,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   decoration: InputDecoration(
                     labelText: 'start_date'.tr(),
                     prefixIcon: const Icon(Icons.calendar_today_rounded, color: AppColors.textGrey),
-                    errorText: _startDate == null ? 'Start date is required' : null,
+                    errorText: _submitted && _startDate == null ? 'v_start_date_required'.tr() : null,
                   ),
                   child: Text(
                     _startDate != null ? '${_startDate!.year}-${_startDate!.month.toString().padLeft(2, '0')}-${_startDate!.day.toString().padLeft(2, '0')}' : 'select_start_date'.tr(),
@@ -1267,6 +1074,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   decoration: InputDecoration(
                     labelText: 'end_date_optional'.tr(),
                     prefixIcon: const Icon(Icons.event_rounded, color: AppColors.textGrey),
+                    errorText: _endBeforeStart ? 'v_end_before_start'.tr() : null,
                   ),
                   child: Text(
                     _endDate != null ? '${_endDate!.year}-${_endDate!.month.toString().padLeft(2, '0')}-${_endDate!.day.toString().padLeft(2, '0')}' : 'no_end_date'.tr(),
@@ -1284,6 +1092,8 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   prefixIcon: const Icon(Icons.note_rounded, color: AppColors.textGrey),
                 ),
                 maxLines: 2,
+                maxLength: 200,
+                validator: (v) => Validators.text(v, max: 200, optional: true),
               ),
               const SizedBox(height: 24),
 
