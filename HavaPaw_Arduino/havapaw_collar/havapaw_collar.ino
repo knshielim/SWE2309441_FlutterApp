@@ -161,6 +161,7 @@ bool connectWifi() {
     for (int i = 0; i < n && i < 10; i++) Serial.printf("    %s (%d dBm)\n", WiFi.SSID(i).c_str(), WiFi.RSSI(i));
   }
   WiFi.scanDelete();
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());  // keep trying in the background
   notifyStatus("WIFI_FAIL");
   return false;
 }
