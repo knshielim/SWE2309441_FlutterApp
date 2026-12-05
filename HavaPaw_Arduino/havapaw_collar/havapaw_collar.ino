@@ -9,6 +9,7 @@
 #include <TinyGPSPlus.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <esp_wifi.h>
 #include "havapaw_sensors.h"
 
 // Bench testing only: 1 turns off the brownout reset when a weak USB port cannot
@@ -130,6 +131,7 @@ String makeDeviceId() {
 bool connectWifi() {
   if (wifiSsid.isEmpty()) return false;
   WiFi.mode(WIFI_STA);
+  esp_wifi_set_country_code("MY", true);  // Malaysia: channels 1-13 (default only scans 1-11 actively)
   WiFi.setTxPower(WIFI_POWER_11dBm);  // lower transmit power to reduce current spikes
   WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   Serial.printf("Connecting WiFi SSID=%s\n", wifiSsid.c_str());
