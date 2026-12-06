@@ -20,3 +20,6 @@ tools/usb_bridge.json
 
 # Python cache
 __pycache__/
+
+# Exported readings
+readings_*.csv
