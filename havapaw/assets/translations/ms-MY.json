@@ -537,5 +537,7 @@
   "emergency_last_gps": "Kedudukan GPS terakhir",
   "emergency_share_message": "HavaPaw: Lokasi terakhir {name} ({time}): {url}",
   "emergency_copied": "Lokasi disalin",
-  "emergency_copied_body": "Tampal ke WhatsApp, SMS atau mana-mana sembang untuk berkongsi."
+  "emergency_copied_body": "Tampal ke WhatsApp, SMS atau mana-mana sembang untuk berkongsi.",
+  "collar_offline_title": "Kolar di luar talian",
+  "collar_offline_body": "Tiada data sejak {time}. Kolar mungkin dimatikan, di luar liputan Wi-Fi, kehabisan bateri, atau sensornya tidak menyentuh kulit. Nilai di bawah ialah bacaan terakhir yang diterima."
 }

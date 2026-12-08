@@ -263,7 +263,7 @@ class _HealthContent extends StatelessWidget {
             const SizedBox(height: 16),
 
             // Collar off the pet: readings are room air, so no alerts or check-ins
-            if (CollarWear.isOffBody(collarData))
+            if (CollarWear.isOffBody(collarData) && !CollarStatusBar.isStale(collarData))
               OffBodyBanner(petName: pet.name, temperature: collarData.temperature!),
 
             // Health alerts section (history comes from the server's daily summaries)

@@ -537,5 +537,7 @@
   "emergency_last_gps": "最后的 GPS 位置",
   "emergency_share_message": "HavaPaw：{name} 最后已知位置（{time}）：{url}",
   "emergency_copied": "位置已复制",
-  "emergency_copied_body": "粘贴到 WhatsApp、短信或任意聊天中即可分享。"
+  "emergency_copied_body": "粘贴到 WhatsApp、短信或任意聊天中即可分享。",
+  "collar_offline_title": "项圈离线",
+  "collar_offline_body": "自 {time} 起没有数据。项圈可能已关闭、超出 Wi-Fi 范围、电量耗尽，或传感器未接触皮肤。下方数值为最后收到的数据。"
 }

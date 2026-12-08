@@ -526,5 +526,7 @@
   "emergency_last_gps": "Last GPS position",
   "emergency_share_message": "HavaPaw: {name}'s last known location ({time}): {url}",
   "emergency_copied": "Location copied",
-  "emergency_copied_body": "Paste it into WhatsApp, SMS or any chat to share it."
+  "emergency_copied_body": "Paste it into WhatsApp, SMS or any chat to share it.",
+  "collar_offline_title": "Collar offline",
+  "collar_offline_body": "No data since {time}. The collar may be switched off, out of Wi-Fi range or out of battery, or its sensor is not touching the skin. The values below are the last ones received."
 }

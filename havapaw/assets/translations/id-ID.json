@@ -537,5 +537,7 @@
   "emergency_last_gps": "Posisi GPS terakhir",
   "emergency_share_message": "HavaPaw: Lokasi terakhir {name} ({time}): {url}",
   "emergency_copied": "Lokasi disalin",
-  "emergency_copied_body": "Tempel ke WhatsApp, SMS, atau chat lain untuk membagikannya."
+  "emergency_copied_body": "Tempel ke WhatsApp, SMS, atau chat lain untuk membagikannya.",
+  "collar_offline_title": "Kalung offline",
+  "collar_offline_body": "Tidak ada data sejak {time}. Kalung mungkin mati, di luar jangkauan Wi-Fi, baterainya habis, atau sensornya tidak menyentuh kulit. Nilai di bawah adalah data terakhir yang diterima."
 }
