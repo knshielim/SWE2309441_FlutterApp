@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import 'login_screen.dart';
 import 'account_settings_screen.dart';
 import 'language_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -380,11 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () async {
                 await AuthService.signOut();
                 if (context.mounted) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (_) => false,
-                  );
+                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
                 }
               },
             ),

@@ -71,35 +71,35 @@ class HavaPawApp extends StatelessWidget {
       routes: {
         '/splash': (context) => const SplashScreen(),
         '/login': (context) => const AuthWrapper(),
-        '/home': (context) => const ConsentGate(),
+        '/home': (context) => const AuthWrapper(),
       },
     );
   }
 }
 
-// Wrapper to handle auth state after splash screen
-class AuthWrapper extends StatelessWidget {
+// Decides between the login screen and the app from the Firebase sign-in state.
+// It is the only place that does this, so signing in or out never needs manual navigation
+// and the screens cannot fight over which page to show.
+class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
+
+  @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  // Created once: a new stream on every rebuild would reset the login page (and what was typed).
+  final Stream<User?> _authChanges = FirebaseAuth.instance.authStateChanges();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: _authChanges,
+      initialData: FirebaseAuth.instance.currentUser,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(color: Color(0xFF0F9B8E)),
-            ),
-          );
-        }
-        if (snapshot.hasData) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.of(context).pushReplacementNamed('/home');
-          });
-          return const SizedBox.shrink();
-        }
-        return const LoginScreen();
+        final user = snapshot.data;
+        if (user == null) return const LoginScreen();
+        return ConsentGate(key: ValueKey(user.uid));
       },
     );
   }
