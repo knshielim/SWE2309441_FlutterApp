@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -8,7 +9,7 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('About HavaPaw'),
+        title: Text('about_title'.tr()),
         backgroundColor: AppColors.primaryTeal,
       ),
       body: SafeArea(
@@ -45,10 +46,10 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               // App name and version
-              const Center(
+              Center(
                 child: Column(
                   children: [
-                    Text(
+                    const Text(
                       'HavaPaw',
                       style: TextStyle(
                         fontSize: 28,
@@ -56,10 +57,10 @@ class AboutScreen extends StatelessWidget {
                         color: AppColors.slateDark,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'Version 1.0.0',
-                      style: TextStyle(
+                      'about_version'.tr(),
+                      style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.textGrey,
                       ),
@@ -70,8 +71,8 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 30),
 
               // Description
-              const Text(
-                'About HavaPaw',
+              Text(
+                'about_title'.tr(),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
@@ -79,8 +80,8 @@ class AboutScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'HavaPaw is a smart pet tracking application designed to help you monitor your pet\'s health, activity, and location. Enter collar data manually and set your pet\'s location to keep track of your pet\'s wellness journey.',
+              Text(
+                'about_desc'.tr(),
                 style: TextStyle(
                   fontSize: 14,
                   color: AppColors.textGrey,
@@ -90,8 +91,8 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Features
-              const Text(
-                'Key Features',
+              Text(
+                'about_key_features'.tr(),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -101,32 +102,32 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _FeatureItem(
                 icon: Icons.pets,
-                title: 'Pet Management',
-                description: 'Add and manage multiple pets with detailed profiles',
+                title: 'about_feat_pets'.tr(),
+                description: 'about_feat_pets_desc'.tr(),
               ),
               const SizedBox(height: 12),
               _FeatureItem(
                 icon: Icons.favorite_rounded,
-                title: 'Health Tracking',
-                description: 'Monitor health metrics and activity levels',
+                title: 'about_feat_health'.tr(),
+                description: 'about_feat_health_desc'.tr(),
               ),
               const SizedBox(height: 12),
               _FeatureItem(
                 icon: Icons.bluetooth_rounded,
-                title: 'Collar Connection',
-                description: 'Connect ESP32 smart collar for real-time data',
+                title: 'about_feat_collar'.tr(),
+                description: 'about_feat_collar_desc'.tr(),
               ),
               const SizedBox(height: 12),
               _FeatureItem(
                 icon: Icons.location_on_rounded,
-                title: 'Location Tracking',
-                description: 'Track your pet\'s location with GPS collar support',
+                title: 'about_feat_location'.tr(),
+                description: 'about_feat_location_desc'.tr(),
               ),
               const SizedBox(height: 24),
 
               // Contact
-              const Text(
-                'Contact Us',
+              Text(
+                'about_contact'.tr(),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -136,21 +137,21 @@ class AboutScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _ContactItem(
                 icon: Icons.email_rounded,
-                label: 'Email',
+                label: 'email'.tr(),
                 value: 'support@havapaw.com',
               ),
               const SizedBox(height: 12),
               _ContactItem(
                 icon: Icons.language_rounded,
-                label: 'Website',
+                label: 'about_website'.tr(),
                 value: 'www.havapaw.com',
               ),
               const SizedBox(height: 30),
 
               // Copyright
-              const Center(
+              Center(
                 child: Text(
-                  '© 2026 HavaPaw. All rights reserved.',
+                  'about_copyright'.tr(),
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textGrey,

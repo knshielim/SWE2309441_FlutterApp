@@ -150,3 +150,36 @@ class _Chip extends StatelessWidget {
     );
   }
 }
+
+/// Rebuilds its child every [period], so time-based states (like "collar offline")
+/// update without new data arriving.
+class RefreshEvery extends StatefulWidget {
+  final Duration period;
+  final WidgetBuilder builder;
+
+  const RefreshEvery({super.key, this.period = const Duration(seconds: 30), required this.builder});
+
+  @override
+  State<RefreshEvery> createState() => _RefreshEveryState();
+}
+
+class _RefreshEveryState extends State<RefreshEvery> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(widget.period, (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}

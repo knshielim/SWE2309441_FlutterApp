@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
@@ -79,8 +78,6 @@ class AIHealthInsightsService {
 
     final heartRates = data.map((d) => d.heartRate?.toDouble() ?? 0.0).toList();
     final avgHeartRate = heartRates.reduce((a, b) => a + b) / heartRates.length;
-    final maxHeartRate = heartRates.reduce((a, b) => a > b ? a : b);
-    final minHeartRate = heartRates.reduce((a, b) => a < b ? a : b);
     final variance = _calculateVariance(heartRates, avgHeartRate);
 
     // High heart rate variability
@@ -221,7 +218,6 @@ class AIHealthInsightsService {
 
     final temperatures = data.map((d) => d.temperature ?? 0.0).toList();
     final avgTemp = temperatures.reduce((a, b) => a + b) / temperatures.length;
-    final maxTemp = temperatures.reduce((a, b) => a > b ? a : b);
 
     // Elevated temperature
     if (avgTemp > HealthIntelligenceService.getIndividualizedTemperatureThreshold(pet)) {
@@ -312,7 +308,6 @@ class AIHealthInsightsService {
 
     if (data.isEmpty) return insights;
 
-    final avgSteps = data.map((d) => d.steps ?? 0).reduce((a, b) => a + b) / data.length;
     final age = HealthIntelligenceService.calculatePetAge(pet.birthday);
     final weight = pet.weight;
 
@@ -374,7 +369,6 @@ class AIHealthInsightsService {
     final avgCalories = data.isNotEmpty
         ? data.map((d) => d.calories ?? 0).reduce((a, b) => a + b) / data.length
         : 0.0;
-    final weight = pet.weight;
 
     // Calorie needs estimation
     final estimatedCalories = _estimateDailyCalories(pet);

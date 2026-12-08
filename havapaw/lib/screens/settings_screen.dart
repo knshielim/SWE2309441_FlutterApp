@@ -89,7 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated successfully!')),
+          SnackBar(content: Text('profile_updated'.tr())),
         );
         Navigator.pop(context);
         _loadUserData(); // Reload data
@@ -97,7 +97,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
+          SnackBar(content: Text('error_with_detail'.tr(args: [e.toString()]))),
         );
       }
     } finally {
@@ -157,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _nameCtrl,
                 decoration: InputDecoration(
                   labelText: 'display_name'.tr(),
-                  hintText: 'e.g. John Doe',
+                  hintText: 'display_name_hint'.tr(),
                   prefixIcon: const Icon(Icons.person_rounded, color: AppColors.textGrey),
                 ),
                 textCapitalization: TextCapitalization.words,
@@ -200,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _addressCtrl,
                 decoration: InputDecoration(
                   labelText: 'address'.tr(),
-                  hintText: 'Your address',
+                  hintText: 'address_hint'.tr(),
                   prefixIcon: const Icon(Icons.location_on_rounded, color: AppColors.textGrey),
                 ),
                 maxLength: 200,
@@ -280,7 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     TextButton.icon(
                       onPressed: _showEditProfileModal,
                       icon: const Icon(Icons.edit_rounded, size: 16),
-                      label: const Text('Edit'),
+                      label: Text('edit'.tr()),
                       style: TextButton.styleFrom(foregroundColor: AppColors.primaryTeal),
                     ),
                   ],

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
@@ -197,7 +196,6 @@ class HealthIntelligenceService {
   static HealthStatus analyzeHealthStatus(CollarData data, Pet pet) {
     final heartRate = data.heartRate?.toDouble() ?? 0.0;
     final temperature = data.temperature ?? 0.0;
-    final steps = data.steps ?? 0;
 
     // Get individualized thresholds
     final maxHeartRate = getIndividualizedHeartRateThreshold(pet);
