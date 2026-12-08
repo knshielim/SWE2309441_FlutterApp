@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
@@ -83,14 +84,14 @@ class AIHealthInsightsService {
     // High heart rate variability
     if (variance > 100) {
       insights.add(HealthInsight(
-        title: 'High Heart Rate Variability Detected',
-        description: 'Your pet\'s heart rate shows significant fluctuations (${variance.toStringAsFixed(1)} variance). This could indicate stress, excitement, or potential health concerns.',
+        title: 'ins_hrv_t'.tr(),
+        description: 'ins_hrv_d'.tr(namedArgs: {'v': variance.toStringAsFixed(1)}),
         category: InsightCategory.health,
         confidence: 0.75,
         recommendations: [
-          'Monitor for signs of stress or anxiety',
-          'Check if environmental factors are causing excitement',
-          'Consider consulting a vet if pattern persists',
+          'ins_hrv_r1'.tr(),
+          'ins_hrv_r2'.tr(),
+          'ins_hrv_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -99,14 +100,14 @@ class AIHealthInsightsService {
     // Consistently elevated heart rate
     if (avgHeartRate > HealthIntelligenceService.getIndividualizedHeartRateThreshold(pet)) {
       insights.add(HealthInsight(
-        title: 'Elevated Average Heart Rate',
-        description: 'Average heart rate (${avgHeartRate.toStringAsFixed(0)} BPM) is above normal range for ${pet.name}. This may indicate underlying health issues.',
+        title: 'ins_hhr_t'.tr(),
+        description: 'ins_hhr_d'.tr(namedArgs: {'bpm': avgHeartRate.toStringAsFixed(0), 'name': pet.name}),
         category: InsightCategory.health,
         confidence: 0.85,
         recommendations: [
-          'Schedule a veterinary check-up',
-          'Monitor for other symptoms like lethargy or loss of appetite',
-          'Ensure adequate rest periods',
+          'ins_hhr_r1'.tr(),
+          'ins_hhr_r2'.tr(),
+          'ins_hhr_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -115,14 +116,14 @@ class AIHealthInsightsService {
     // Bradycardia (low heart rate)
     if (avgHeartRate < 60 && pet.type.toLowerCase() == 'dog') {
       insights.add(HealthInsight(
-        title: 'Low Heart Rate (Bradycardia)',
-        description: 'Average heart rate (${avgHeartRate.toStringAsFixed(0)} BPM) is below normal range. This could indicate heart issues or athletic conditioning.',
+        title: 'ins_lhr_t'.tr(),
+        description: 'ins_lhr_d'.tr(namedArgs: {'bpm': avgHeartRate.toStringAsFixed(0)}),
         category: InsightCategory.health,
         confidence: 0.80,
         recommendations: [
-          'Consult with a veterinarian',
-          'Check for signs of weakness or fainting',
-          'Review medications that might affect heart rate',
+          'ins_lhr_r1'.tr(),
+          'ins_lhr_r2'.tr(),
+          'ins_lhr_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -161,27 +162,27 @@ class AIHealthInsightsService {
 
       if (changePercentage < -30) {
         insights.add(HealthInsight(
-          title: 'Significant Activity Decrease',
-          description: 'Activity has decreased by ${changePercentage.abs().toStringAsFixed(0)}% compared to historical average. This could indicate illness, injury, or seasonal changes.',
+          title: 'ins_actdown_t'.tr(),
+          description: 'ins_actdown_d'.tr(namedArgs: {'pct': changePercentage.abs().toStringAsFixed(0)}),
           category: InsightCategory.behavior,
           confidence: 0.85,
           recommendations: [
-            'Check for signs of pain or discomfort',
-            'Review recent changes in environment or routine',
-            'Consider veterinary examination if decrease persists',
+            'ins_actdown_r1'.tr(),
+            'ins_actdown_r2'.tr(),
+            'ins_actdown_r3'.tr(),
           ],
           generatedAt: DateTime.now(),
         ));
       } else if (changePercentage > 50) {
         insights.add(HealthInsight(
-          title: 'Increased Activity Level',
-          description: 'Activity has increased by ${changePercentage.toStringAsFixed(0)}% compared to historical average. Ensure adequate rest and hydration.',
+          title: 'ins_actup_t'.tr(),
+          description: 'ins_actup_d'.tr(namedArgs: {'pct': changePercentage.toStringAsFixed(0)}),
           category: InsightCategory.exercise,
           confidence: 0.70,
           recommendations: [
-            'Monitor for signs of overexertion',
-            'Ensure proper hydration',
-            'Provide adequate rest periods',
+            'ins_actup_r1'.tr(),
+            'ins_actup_r2'.tr(),
+            'ins_actup_r3'.tr(),
           ],
           generatedAt: DateTime.now(),
         ));
@@ -191,14 +192,14 @@ class AIHealthInsightsService {
     // Sedentary behavior detection
     if (avgRecentSteps < 1000) {
       insights.add(HealthInsight(
-        title: 'Low Activity Level',
-        description: 'Average daily steps (${avgRecentSteps.toStringAsFixed(0)}) is very low. Regular exercise is important for pet health.',
+        title: 'ins_actlow_t'.tr(),
+        description: 'ins_actlow_d'.tr(namedArgs: {'steps': avgRecentSteps.toStringAsFixed(0)}),
         category: InsightCategory.exercise,
         confidence: 0.90,
         recommendations: [
-          'Increase daily walks gradually',
-          'Engage in interactive play sessions',
-          'Consider puzzle toys for mental stimulation',
+          'ins_actlow_r1'.tr(),
+          'ins_actlow_r2'.tr(),
+          'ins_actlow_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -222,14 +223,14 @@ class AIHealthInsightsService {
     // Elevated temperature
     if (avgTemp > HealthIntelligenceService.getIndividualizedTemperatureThreshold(pet)) {
       insights.add(HealthInsight(
-        title: 'Elevated Body Temperature',
-        description: 'Average temperature (${avgTemp.toStringAsFixed(1)}°C) is above normal range. This could indicate fever or heat stress.',
+        title: 'ins_temphi_t'.tr(),
+        description: 'ins_temphi_d'.tr(namedArgs: {'t': avgTemp.toStringAsFixed(1)}),
         category: InsightCategory.health,
         confidence: 0.80,
         recommendations: [
-          'Check for signs of fever or infection',
-          'Ensure cool environment and hydration',
-          'Consult veterinarian if temperature remains elevated',
+          'ins_temphi_r1'.tr(),
+          'ins_temphi_r2'.tr(),
+          'ins_temphi_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -239,14 +240,14 @@ class AIHealthInsightsService {
     final tempVariance = _calculateVariance(temperatures, avgTemp);
     if (tempVariance > 0.5) {
       insights.add(HealthInsight(
-        title: 'Temperature Fluctuations',
-        description: 'Body temperature shows significant fluctuations (${tempVariance.toStringAsFixed(2)} variance). Monitor for patterns.',
+        title: 'ins_tempvar_t'.tr(),
+        description: 'ins_tempvar_d'.tr(namedArgs: {'v': tempVariance.toStringAsFixed(2)}),
         category: InsightCategory.health,
         confidence: 0.65,
         recommendations: [
-          'Track temperature at different times of day',
-          'Note environmental conditions',
-          'Consult vet if fluctuations persist',
+          'ins_tempvar_r1'.tr(),
+          'ins_tempvar_r2'.tr(),
+          'ins_tempvar_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -270,27 +271,27 @@ class AIHealthInsightsService {
 
     if (restPercentage > 80) {
       insights.add(HealthInsight(
-        title: 'Excessive Rest/Lethargy',
-        description: 'Pet is resting ${restPercentage.toStringAsFixed(0)}% of the time. This could indicate illness, depression, or aging.',
+        title: 'ins_rest_hi_t'.tr(),
+        description: 'ins_rest_hi_d'.tr(namedArgs: {'pct': restPercentage.toStringAsFixed(0)}),
         category: InsightCategory.behavior,
         confidence: 0.75,
         recommendations: [
-          'Check for signs of illness or pain',
-          'Evaluate environmental factors',
-          'Consult veterinarian if lethargy persists',
+          'ins_rest_hi_r1'.tr(),
+          'ins_rest_hi_r2'.tr(),
+          'ins_rest_hi_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
     } else if (restPercentage < 20) {
       insights.add(HealthInsight(
-        title: 'Insufficient Rest',
-        description: 'Pet is only resting ${restPercentage.toStringAsFixed(0)}% of the time. Adequate rest is crucial for health.',
+        title: 'ins_rest_lo_t'.tr(),
+        description: 'ins_rest_lo_d'.tr(namedArgs: {'pct': restPercentage.toStringAsFixed(0)}),
         category: InsightCategory.behavior,
         confidence: 0.70,
         recommendations: [
-          'Ensure quiet, comfortable sleeping area',
-          'Maintain consistent sleep schedule',
-          'Reduce stimulation during rest periods',
+          'ins_rest_lo_r1'.tr(),
+          'ins_rest_lo_r2'.tr(),
+          'ins_rest_lo_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -314,27 +315,27 @@ class AIHealthInsightsService {
     // Age-appropriate exercise recommendations
     if (age < 1) {
       insights.add(HealthInsight(
-        title: 'Puppy Exercise Guidelines',
-        description: 'Young pets need controlled exercise to protect developing joints. Short, frequent sessions are best.',
+        title: 'ins_puppy_t'.tr(),
+        description: 'ins_puppy_d'.tr(),
         category: InsightCategory.exercise,
         confidence: 0.95,
         recommendations: [
-          'Limit exercise to 5 minutes per month of age, twice daily',
-          'Avoid high-impact activities like jumping',
-          'Focus on mental stimulation and socialization',
+          'ins_puppy_r1'.tr(),
+          'ins_puppy_r2'.tr(),
+          'ins_puppy_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
     } else if (age > 8) {
       insights.add(HealthInsight(
-        title: 'Senior Pet Exercise',
-        description: 'Older pets benefit from gentle, regular exercise to maintain mobility and muscle tone.',
+        title: 'ins_senior_t'.tr(),
+        description: 'ins_senior_d'.tr(),
         category: InsightCategory.exercise,
         confidence: 0.90,
         recommendations: [
-          'Focus on low-impact activities like swimming',
-          'Shorter, more frequent walks are better than long sessions',
-          'Include gentle stretching and flexibility exercises',
+          'ins_senior_r1'.tr(),
+          'ins_senior_r2'.tr(),
+          'ins_senior_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -343,14 +344,14 @@ class AIHealthInsightsService {
     // Weight-based exercise recommendations
     if (weight > 30) {
       insights.add(HealthInsight(
-        title: 'Weight Management Exercise',
-        description: 'For overweight pets, gradual increase in activity combined with diet control is recommended.',
+        title: 'ins_weight_t'.tr(),
+        description: 'ins_weight_d'.tr(),
         category: InsightCategory.exercise,
         confidence: 0.85,
         recommendations: [
-          'Start with 10-15 minute walks, gradually increasing duration',
-          'Swimming is excellent low-impact exercise',
-          'Monitor for signs of overexertion',
+          'ins_weight_r1'.tr(),
+          'ins_weight_r2'.tr(),
+          'ins_actup_r1'.tr(),
         ],
         generatedAt: DateTime.now(),
       ));
@@ -378,27 +379,27 @@ class AIHealthInsightsService {
 
       if (ratio > 1.3) {
         insights.add(HealthInsight(
-          title: 'High Calorie Intake',
-          description: 'Calorie intake appears to be ${((ratio - 1) * 100).toStringAsFixed(0)}% above estimated needs. This may contribute to weight gain.',
+          title: 'ins_cal_hi_t'.tr(),
+          description: 'ins_cal_hi_d'.tr(namedArgs: {'pct': ((ratio - 1) * 100).toStringAsFixed(0)}),
           category: InsightCategory.nutrition,
           confidence: 0.75,
         recommendations: [
-          'Review portion sizes and feeding schedule',
-          'Consider lower-calorie food options',
-          'Increase exercise to match calorie intake',
+          'ins_cal_hi_r1'.tr(),
+          'ins_cal_hi_r2'.tr(),
+          'ins_cal_hi_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
         ));
       } else if (ratio < 0.7) {
         insights.add(HealthInsight(
-          title: 'Low Calorie Intake',
-          description: 'Calorie intake appears to be ${((1 - ratio) * 100).toStringAsFixed(0)}% below estimated needs. Ensure adequate nutrition.',
+          title: 'ins_cal_lo_t'.tr(),
+          description: 'ins_cal_lo_d'.tr(namedArgs: {'pct': ((1 - ratio) * 100).toStringAsFixed(0)}),
           category: InsightCategory.nutrition,
           confidence: 0.70,
           recommendations: [
-          'Review food quality and portion sizes',
-          'Consult veterinarian about nutritional needs',
-          'Monitor for weight loss or lethargy',
+          'ins_cal_lo_r1'.tr(),
+          'ins_cal_lo_r2'.tr(),
+          'ins_cal_lo_r3'.tr(),
         ],
         generatedAt: DateTime.now(),
         ));
@@ -443,7 +444,7 @@ class AIHealthInsightsService {
     List<HealthInsight> insights,
   ) {
     if (insights.isEmpty) {
-      return '${pet.name} appears to be in good health based on recent data. Continue regular monitoring and maintain current care routine.';
+      return 'ins_sum_good'.tr(namedArgs: {'name': pet.name});
     }
 
     final highPriorityInsights = insights.where((i) => i.confidence > 0.75).toList();
@@ -451,11 +452,11 @@ class AIHealthInsightsService {
     final behaviorInsights = insights.where((i) => i.category == InsightCategory.behavior).toList();
 
     final summary = StringBuffer();
-    summary.writeln('Health Summary for ${pet.name}:');
+    summary.writeln('ins_sum_head'.tr(namedArgs: {'name': pet.name}));
     summary.writeln();
 
     if (healthInsights.isNotEmpty) {
-      summary.writeln('Health Indicators:');
+      summary.writeln('ins_sum_health'.tr());
       for (final insight in healthInsights.take(3)) {
         summary.writeln('• ${insight.title}: ${insight.description}');
       }
@@ -463,7 +464,7 @@ class AIHealthInsightsService {
     }
 
     if (behaviorInsights.isNotEmpty) {
-      summary.writeln('Behavioral Patterns:');
+      summary.writeln('ins_sum_behav'.tr());
       for (final insight in behaviorInsights.take(2)) {
         summary.writeln('• ${insight.title}: ${insight.description}');
       }
@@ -471,7 +472,7 @@ class AIHealthInsightsService {
     }
 
     if (highPriorityInsights.isNotEmpty) {
-      summary.writeln('Priority Recommendations:');
+      summary.writeln('ins_sum_prio'.tr());
       for (final insight in highPriorityInsights.take(3)) {
         for (final rec in insight.recommendations.take(2)) {
           summary.writeln('• $rec');
@@ -480,7 +481,7 @@ class AIHealthInsightsService {
     }
 
     summary.writeln();
-    summary.writeln('Overall, ${highPriorityInsights.length > 2 ? "several areas need attention" : "health appears stable with minor recommendations"}. Consult a veterinarian for personalized advice.');
+    summary.writeln(highPriorityInsights.length > 2 ? 'ins_sum_attn_many'.tr() : 'ins_sum_attn_few'.tr());
 
     return summary.toString();
   }
