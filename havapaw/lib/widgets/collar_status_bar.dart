@@ -9,7 +9,11 @@ import '../theme/app_theme.dart';
 class CollarStatusBar extends StatefulWidget {
   final CollarData reading;
 
-  static const Duration staleAfter = Duration(minutes: 5);
+  // The collar uploads every 30 s; 3 minutes without a reading means it is offline
+  static const Duration staleAfter = Duration(minutes: 3);
+
+  static bool isStale(CollarData reading, {DateTime? now}) =>
+      (now ?? DateTime.now()).difference(reading.timestamp) > staleAfter;
 
   const CollarStatusBar({super.key, required this.reading});
 
@@ -49,7 +53,7 @@ class _CollarStatusBarState extends State<CollarStatusBar> {
     final isLive = DateTime.now().difference(reading.timestamp) <= CollarStatusBar.staleAfter;
     final battery = reading.batteryLevel;
 
-    return Wrap(
+    final chips = Wrap(
       spacing: 8,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -73,6 +77,48 @@ class _CollarStatusBarState extends State<CollarStatusBar> {
             label: 'collar_battery_pct'.tr(args: [battery.toString()]),
             color: battery < 15 ? AppColors.alertRed : AppColors.slateDark,
           ),
+      ],
+    );
+    if (isLive) return chips;
+
+    // Offline: say so plainly, since the numbers below are the last ones received
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        chips,
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.amber.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.power_settings_new_rounded, color: AppColors.amber, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('collar_offline_title'.tr(),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'collar_offline_body'.tr(namedArgs: {
+                        'time': DateFormat('d MMM, HH:mm').format(reading.timestamp.toLocal()),
+                      }),
+                      style: const TextStyle(fontSize: 12, height: 1.35, color: AppColors.textGrey),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -103,4 +149,37 @@ class _Chip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rebuilds its child every [period], so time-based states (like "collar offline")
+/// update without new data arriving.
+class RefreshEvery extends StatefulWidget {
+  final Duration period;
+  final WidgetBuilder builder;
+
+  const RefreshEvery({super.key, this.period = const Duration(seconds: 30), required this.builder});
+
+  @override
+  State<RefreshEvery> createState() => _RefreshEveryState();
+}
+
+class _RefreshEveryState extends State<RefreshEvery> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(widget.period, (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }

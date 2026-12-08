@@ -182,7 +182,7 @@ class _HomeTabState extends State<_HomeTab> {
               stream: PetService.getPetsStream(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(child: Text('Error loading pets'));
+                  return Center(child: Text('error_loading_pets'.tr()));
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
@@ -455,8 +455,8 @@ class _HomeTabState extends State<_HomeTab> {
                                   children: [
                                     Icon(Icons.error_outline_rounded, size: 40, color: AppColors.alertRed.withValues(alpha: 0.5)),
                                     const SizedBox(height: 8),
-                                    const Text(
-                                      'Error loading activity data',
+                                    Text(
+                                      'error_loading_data'.tr(),
                                       style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                                     ),
                                     const SizedBox(height: 6),
@@ -487,8 +487,10 @@ class _HomeTabState extends State<_HomeTab> {
                               _SectionCard(child: CollarStatusBar(reading: collarData)),
                               const SizedBox(height: 16),
                             ],
-                            // Health score
-                            _SectionCard(
+                            // Health score (unknown while the collar is offline)
+                            RefreshEvery(builder: (_) {
+                              final offline = collarData != null && CollarStatusBar.isStale(collarData);
+                              return _SectionCard(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -506,7 +508,7 @@ class _HomeTabState extends State<_HomeTab> {
                                         child: ClipRRect(
                                           borderRadius: BorderRadius.circular(8),
                                           child: LinearProgressIndicator(
-                                            value: healthScore / 100,
+                                            value: offline ? 0 : healthScore / 100,
                                             backgroundColor: AppColors.divider,
                                             valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryTeal),
                                             minHeight: 10,
@@ -514,12 +516,18 @@ class _HomeTabState extends State<_HomeTab> {
                                         ),
                                       ),
                                       const SizedBox(width: 12),
-                                      Text('$healthScore/100', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryTeal, fontSize: 16)),
+                                      Text(offline ? '--/100' : '$healthScore/100',
+                                          style: TextStyle(fontWeight: FontWeight.w700, color: offline ? AppColors.textGrey : AppColors.primaryTeal, fontSize: 16)),
                                     ],
                                   ),
+                                  if (offline) ...[
+                                    const SizedBox(height: 6),
+                                    Text('health_unknown_offline'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                  ],
                                 ],
                               ),
-                            ),
+                            );
+                            }),
                             const SizedBox(height: 16),
 
                             // Activity breakdown - only show if collar data is available
@@ -782,28 +790,6 @@ class _EmptyPetCard extends StatelessWidget {
           Text('add_first_pet'.tr(), style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
         ],
       ),
-    );
-  }
-}
-
-class _ActivityRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  const _ActivityRow({required this.icon, required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textGrey)),
-        const Spacer(),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slateDark)),
-      ],
     );
   }
 }

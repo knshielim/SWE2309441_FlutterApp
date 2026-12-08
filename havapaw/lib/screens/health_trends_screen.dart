@@ -100,7 +100,7 @@ class _RecentTrends extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
         }
-        if (snapshot.hasError) return _Message(icon: Icons.error_outline_rounded, text: 'error_loading_data'.tr());
+        if (snapshot.hasError) return _Message(icon: Icons.error_outline_rounded, text: '${'error_loading_data'.tr()}\n(${snapshot.error})');
 
         final end = DateTime.now();
         final start = end.subtract(window);
@@ -193,7 +193,7 @@ class _DailyTrends extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
         }
-        if (snapshot.hasError) return _Message(icon: Icons.error_outline_rounded, text: 'error_loading_data'.tr());
+        if (snapshot.hasError) return _Message(icon: Icons.error_outline_rounded, text: '${'error_loading_data'.tr()}\n(${snapshot.error})');
 
         final today = DateTime.now();
         final first = DateTime(today.year, today.month, today.day).subtract(Duration(days: days - 1));

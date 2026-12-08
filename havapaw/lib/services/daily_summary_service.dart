@@ -17,13 +17,13 @@ class DailySummaryService {
         .collection('pets')
         .doc(petId)
         .collection('dailyStats')
-        .orderBy(FieldPath.documentId, descending: true)
-        .limit(days)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => DailySummary.fromMap(doc.data(), doc.id))
-            .toList()
-            .reversed
-            .toList());
+        .map((snapshot) {
+      // One small document per day: sort here instead of asking Firestore to order by
+      // document ID, which failed on some projects ("error loading data")
+      final all = snapshot.docs.map((doc) => DailySummary.fromMap(doc.data(), doc.id)).toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+      return all.length > days ? all.sublist(all.length - days) : all;
+    });
   }
 }

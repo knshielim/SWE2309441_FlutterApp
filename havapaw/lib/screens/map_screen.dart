@@ -102,7 +102,7 @@ class _MapScreenState extends State<MapScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error getting location: $e')),
+          SnackBar(content: Text('error_getting_location'.tr(args: ['$e']))),
         );
       }
     } finally {
@@ -840,7 +840,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Location not found: $query')),
+          SnackBar(content: Text('location_not_found'.tr(args: [query]))),
         );
       }
     }
@@ -1012,7 +1012,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                       } catch (e) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error getting location: $e')),
+                            SnackBar(content: Text('error_getting_location'.tr(args: ['$e']))),
                           );
                         }
                       }

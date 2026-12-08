@@ -171,11 +171,13 @@ bool connectWifi() {
 // Builds one reading as JSON (same fields the server expects). False if the sensors are not ready.
 bool buildReading(String &body) {
   SensorSnapshot s = sensorsSnapshot();
-  if (!s.hrValid || !s.tempValid) {
-    String missing = String(s.hrValid ? "" : " heart_rate") + String(s.tempValid ? "" : " temperature");
-    notifyStatus("SENSOR_WAIT:" + missing);
+  // Temperature is required; heart rate is sent only when the sensor has a valid result, so the
+  // collar keeps uploading (temperature, steps, contact, GPS) while the heart rate settles.
+  if (!s.tempValid) {
+    notifyStatus("SENSOR_WAIT: temperature");
     return false;
   }
+  if (!s.hrValid) Serial.println("Heart rate not ready, uploading without it");
 
   StaticJsonDocument<768> doc;
   doc["deviceId"] = deviceId;
@@ -187,7 +189,7 @@ bool buildReading(String &body) {
     doc["timestamp"] = iso;
   }
 
-  doc["heartRate"] = s.heartRate;
+  if (s.hrValid) doc["heartRate"] = s.heartRate;
   doc["temperature"] = roundf(s.tempC * 100.0f) / 100.0f;
   if (s.spo2Valid) doc["bloodOxygen"] = roundf(s.spo2);
   if (s.stepsValid) doc["steps"] = (int)s.steps;

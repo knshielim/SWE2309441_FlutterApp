@@ -106,7 +106,8 @@ class _EmergencyCardState extends State<EmergencyCard> {
         );
         await _loadLocation();
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Emergency mode: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('emergency_error'.tr())));
       }

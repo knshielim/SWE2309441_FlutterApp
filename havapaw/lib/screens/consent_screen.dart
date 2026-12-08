@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +52,7 @@ class _ConsentGateState extends State<ConsentGate> {
       if (!mounted) return;
       setState(() {
         _consented = false;
-        _error = 'Could not check your consent status. Check your connection and try again.';
+        _error = 'consent_check_error'.tr();
       });
     }
   }
@@ -79,7 +80,7 @@ class _ConsentGateState extends State<ConsentGate> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Could not save your choice. Please try again.';
+        _error = 'consent_save_error'.tr();
       });
     }
   }
@@ -107,32 +108,16 @@ class _ConsentGateState extends State<ConsentGate> {
             const SizedBox(height: 8),
             const Icon(Icons.verified_user_rounded, size: 48, color: AppColors.primaryTeal),
             const SizedBox(height: 16),
-            const Text(
-              'Your data, your choice',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.slateDark),
+            Text(
+              'consent_title'.tr(),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.slateDark),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'HavaPaw collects readings from your pet\'s collar (heart rate, temperature, '
-              'blood oxygen, movement and GPS location) together with your pet\'s profile '
-              '(species, breed, birthday and weight). This is used to show your pet\'s health '
-              'and location, to send alerts, and to learn what is normal for your pet.',
-              style: TextStyle(fontSize: 14, height: 1.5),
-            ),
+            Text('consent_p1'.tr(), style: const TextStyle(fontSize: 14, height: 1.5)),
             const SizedBox(height: 12),
-            const Text(
-              'When you use the Virtual Vet, a short summary of your pet\'s profile and latest '
-              'readings is sent to an AI service (OpenAI) to write the advice. It is guidance only '
-              'and does not replace a veterinarian.',
-              style: TextStyle(fontSize: 14, height: 1.5),
-            ),
+            Text('consent_p2'.tr(), style: const TextStyle(fontSize: 14, height: 1.5)),
             const SizedBox(height: 12),
-            const Text(
-              'Your data is stored in your own account, in line with the Personal Data '
-              'Protection Act 2010 (Malaysia). You can withdraw consent at any time by '
-              'signing out and asking for your account to be deleted.',
-              style: TextStyle(fontSize: 14, height: 1.5),
-            ),
+            Text('consent_p3'.tr(), style: const TextStyle(fontSize: 14, height: 1.5)),
             const SizedBox(height: 16),
             Wrap(
               children: [
@@ -141,14 +126,14 @@ class _ConsentGateState extends State<ConsentGate> {
                     context,
                     MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
                   ),
-                  child: const Text('Privacy Policy'),
+                  child: Text('privacy_policy'.tr()),
                 ),
                 TextButton(
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const TermsOfServiceScreen()),
                   ),
-                  child: const Text('Terms of Service'),
+                  child: Text('terms_of_service'.tr()),
                 ),
               ],
             ),
@@ -157,17 +142,14 @@ class _ConsentGateState extends State<ConsentGate> {
               onChanged: _saving ? null : (v) => setState(() => _agreeTerms = v ?? false),
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
-              title: const Text('I have read and agree to the Privacy Policy and Terms of Service.'),
+              title: Text('consent_agree_terms'.tr()),
             ),
             CheckboxListTile(
               value: _agreeData,
               onChanged: _saving ? null : (v) => setState(() => _agreeData = v ?? false),
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'I consent to HavaPaw collecting and processing my pet\'s health and location '
-                'data, including sending summaries to an AI service for the Virtual Vet.',
-              ),
+              title: Text('consent_agree_data'.tr()),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -182,11 +164,11 @@ class _ConsentGateState extends State<ConsentGate> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Text('Agree and continue'),
+                  : Text('consent_agree_continue'.tr()),
             ),
             TextButton(
               onPressed: _saving ? null : _decline,
-              child: const Text('Decline and sign out'),
+              child: Text('consent_decline'.tr()),
             ),
           ],
         ),

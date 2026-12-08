@@ -1,6 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
@@ -197,7 +197,6 @@ class HealthIntelligenceService {
   static HealthStatus analyzeHealthStatus(CollarData data, Pet pet) {
     final heartRate = data.heartRate?.toDouble() ?? 0.0;
     final temperature = data.temperature ?? 0.0;
-    final steps = data.steps ?? 0;
 
     // Get individualized thresholds
     final maxHeartRate = getIndividualizedHeartRateThreshold(pet);
@@ -228,8 +227,8 @@ class HealthIntelligenceService {
     if (heartRate > maxHeartRate && steps < 100) {
       return HealthAlert(
         type: HealthAlertType.stressWarning,
-        message: 'Stress detected: High heart rate during low activity',
-        recommendation: 'Check on your pet. This may indicate anxiety or discomfort.',
+        message: 'hi_stress_m'.tr(),
+        recommendation: 'hi_stress_r'.tr(),
         timestamp: DateTime.now(),
         severity: 0.7,
       );
@@ -248,8 +247,8 @@ class HealthIntelligenceService {
     if (heartRate > maxHeartRate) {
       return HealthAlert(
         type: HealthAlertType.highHeartRate,
-        message: 'High heart rate detected: ${heartRate.toStringAsFixed(0)} BPM',
-        recommendation: 'Monitor your pet. Consider veterinary consultation if elevated.',
+        message: 'hi_hhr_m'.tr(namedArgs: {'bpm': heartRate.toStringAsFixed(0)}),
+        recommendation: 'hi_hhr_r'.tr(),
         timestamp: DateTime.now(),
         severity: heartRate > maxHeartRate + 20 ? 0.9 : 0.6,
       );
@@ -268,8 +267,8 @@ class HealthIntelligenceService {
     if (temperature > maxTemperature) {
       return HealthAlert(
         type: HealthAlertType.highTemperature,
-        message: 'High temperature detected: ${temperature.toStringAsFixed(1)}°C',
-        recommendation: 'Check for signs of heat stress. Provide water and cool environment.',
+        message: 'hi_temp_m'.tr(namedArgs: {'t': temperature.toStringAsFixed(1)}),
+        recommendation: 'hi_temp_r'.tr(),
         timestamp: DateTime.now(),
         severity: temperature > maxTemperature + 1.0 ? 0.9 : 0.6,
       );
@@ -331,8 +330,8 @@ class HealthIntelligenceService {
       final percentage = (ratio * 100).toStringAsFixed(0);
       return HealthAlert(
         type: HealthAlertType.lowActivity,
-        message: 'Low activity detected: $percentage% of normal',
-        recommendation: 'Activity is significantly lower than usual. Monitor for lethargy or illness.',
+        message: 'hi_lowact_m'.tr(namedArgs: {'pct': percentage}),
+        recommendation: 'hi_lowact_r'.tr(),
         timestamp: DateTime.now(),
         severity: 0.5,
       );
@@ -384,8 +383,8 @@ class HealthIntelligenceService {
     if (trendDecreasing) {
       alerts.add(HealthAlert(
         type: HealthAlertType.dehydrationRisk,
-        message: 'Activity decreasing over time',
-        recommendation: 'Monitor for fatigue or illness. Ensure adequate hydration.',
+        message: 'hi_trend_m'.tr(),
+        recommendation: 'hi_trend_r'.tr(),
         timestamp: DateTime.now(),
         severity: 0.4,
       ));

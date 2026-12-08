@@ -259,18 +259,26 @@ class _HealthContent extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Overall health card with status
-            _OverallHealthCard(collarData: collarData, healthStatus: healthStatus),
+            RefreshEvery(
+              builder: (_) => _OverallHealthCard(
+                collarData: collarData,
+                healthStatus: healthStatus,
+                offline: CollarStatusBar.isStale(collarData),
+              ),
+            ),
             const SizedBox(height: 16),
 
             // Collar off the pet: readings are room air, so no alerts or check-ins
-            if (CollarWear.isOffBody(collarData))
+            if (CollarWear.isOffBody(collarData) && !CollarStatusBar.isStale(collarData))
               OffBodyBanner(petName: pet.name, temperature: collarData.temperature!),
 
             // Health alerts section (history comes from the server's daily summaries)
             StreamBuilder<List<DailySummary>>(
               stream: DailySummaryService.streamForPet(petId, days: 7),
               builder: (context, summarySnapshot) {
-                final offBody = CollarWear.isOffBody(collarData);
+                // No alerts from an old reading (collar offline) or from room air (collar off the pet)
+                final offline = CollarStatusBar.isStale(collarData);
+                final offBody = CollarWear.isOffBody(collarData) || offline;
                 final alerts = offBody ? <HealthAlert>[] : HealthIntelligenceService.generateHealthAlerts(
                   collarData,
                   pet,
@@ -292,7 +300,7 @@ class _HealthContent extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text('Health Alerts', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+                          child: Text('health_alerts'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
                         ),
                         TextButton.icon(
                           onPressed: () => Navigator.push(
@@ -325,7 +333,7 @@ class _HealthContent extends StatelessWidget {
                 _VitalCard(
                   icon: Icons.favorite_rounded,
                   label: 'heart_rate'.tr(),
-                  value: collarData?.heartRate?.toString() ?? '--',
+                  value: collarData.heartRate?.toString() ?? '--',
                   unit: 'bpm'.tr(),
                   color: AppColors.alertRed,
                 ),
@@ -333,7 +341,7 @@ class _HealthContent extends StatelessWidget {
                 _VitalCard(
                   icon: Icons.thermostat_rounded,
                   label: 'temperature'.tr(),
-                  value: collarData?.temperature?.toStringAsFixed(1) ?? '--',
+                  value: collarData.temperature?.toStringAsFixed(1) ?? '--',
                   unit: 'celsius'.tr(),
                   color: AppColors.amber,
                 ),
@@ -341,7 +349,7 @@ class _HealthContent extends StatelessWidget {
                 _VitalCard(
                   icon: Icons.directions_run_rounded,
                   label: 'activity'.tr(),
-                  value: collarData?.steps?.toString() ?? '--',
+                  value: collarData.steps?.toString() ?? '--',
                   unit: 'steps'.tr(),
                   color: AppColors.primaryTeal,
                 ),
@@ -577,12 +585,38 @@ class _HealthContent extends StatelessWidget {
 class _OverallHealthCard extends StatelessWidget {
   final CollarData? collarData;
   final HealthStatus healthStatus;
+  final bool offline;
 
-  const _OverallHealthCard({required this.collarData, required this.healthStatus});
+  const _OverallHealthCard({required this.collarData, required this.healthStatus, this.offline = false});
 
   @override
   Widget build(BuildContext context) {
     final hasData = collarData != null;
+    if (offline) {
+      // Old data says nothing about the pet's health now
+      return _InfoCard(
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.help_outline_rounded, color: AppColors.textGrey, size: 24),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('overall_health'.tr(),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.slateDark)),
+                  Text('health_unknown_offline'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.textGrey)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final isNormal = healthStatus == HealthStatus.normal;
     final isCritical = healthStatus == HealthStatus.critical;
 
@@ -1254,9 +1288,14 @@ class _VetReportButtonState extends State<_VetReportButton> {
     setState(() => _busy = true);
     try {
       await VetReportService.share(widget.pet);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Vet report failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('vet_report_failed'.tr())));
+        final detail = e.toString();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text('${'vet_report_failed'.tr()}\n(${detail.length > 160 ? detail.substring(0, 160) : detail})'),
+        ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

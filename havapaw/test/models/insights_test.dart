@@ -185,4 +185,21 @@ void main() {
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     expect(bytes.length, greaterThan(1000));
   });
+
+  test('vet report builds without downloaded fonts even with curly quotes, dashes and emoji', () async {
+    final bytes = await VetReportService.build(VetReportData(
+      pet: _pet(),
+      summaries: [_day(0, activeN: 10)],
+      alerts: [
+        AlertRecord(id: 'b', petId: 'p1', type: 'deviation', title: '🚨 Peach’s heart rate is 40% higher',
+            body: 'Resting HR 140 bpm — usually ~100 → check on her “soon”. 体温', severity: 0.8, createdAt: _now),
+      ],
+      journal: [
+        JournalEntry(petId: 'p1', kind: JournalEntry.kindNote, tag: 'other', text: 'Played – then slept 😴', createdAt: _now),
+      ],
+      medications: const [],
+      generatedAt: _now,
+    ));
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
 }

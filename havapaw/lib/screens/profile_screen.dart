@@ -105,10 +105,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
                 }
                 if (snapshot.hasError) {
-                  return const Center(child: Text('Error loading pets'));
+                  return Center(child: Text('error_loading_pets'.tr()));
                 }
                 if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return const Center(child: Text('No pets found yet.'));
+                  return Center(child: Text('no_pets_yet'.tr()));
                 }
 
                 final pets = snapshot.data!.docs
