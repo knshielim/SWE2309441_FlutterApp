@@ -1254,9 +1254,14 @@ class _VetReportButtonState extends State<_VetReportButton> {
     setState(() => _busy = true);
     try {
       await VetReportService.share(widget.pet);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Vet report failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('vet_report_failed'.tr())));
+        final detail = e.toString();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text('${'vet_report_failed'.tr()}\n(${detail.length > 160 ? detail.substring(0, 160) : detail})'),
+        ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

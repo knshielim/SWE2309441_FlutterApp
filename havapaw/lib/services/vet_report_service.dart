@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:easy_localization/easy_localization.dart' show DateFormat;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -43,14 +44,30 @@ class VetReportService {
     final data = await collect(pet);
     final bytes = await build(data, fonts: await _fonts());
     final name = pet.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    await Printing.sharePdf(bytes: bytes, filename: 'HavaPaw_${name}_report.pdf');
+    final filename = 'HavaPaw_${name}_report.pdf';
+    try {
+      await Printing.sharePdf(bytes: bytes, filename: filename);
+    } catch (e) {
+      // Some phones have no share target for PDFs: open the print preview instead,
+      // which can also save the PDF
+      debugPrint('sharePdf failed ($e), opening print preview');
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: filename);
+    }
   }
 
   static Future<VetReportData> collect(Pet pet) async {
     final petId = pet.id ?? '';
     final since = DateTime.now().subtract(const Duration(days: days));
-    Future<T> first<T>(Stream<T> s, T fallback) =>
-        s.first.timeout(const Duration(seconds: 10), onTimeout: () => fallback);
+    // One failing source (e.g. a missing permission) leaves that section empty
+    // instead of stopping the whole report
+    Future<T> first<T>(Stream<T> s, T fallback) async {
+      try {
+        return await s.first.timeout(const Duration(seconds: 10), onTimeout: () => fallback);
+      } catch (e) {
+        debugPrint('Vet report: could not load a section ($e)');
+        return fallback;
+      }
+    }
 
     final results = await Future.wait([
       first(DailySummaryService.streamForPet(petId, days: days), const <DailySummary>[]),
@@ -76,8 +93,8 @@ class VetReportService {
   static Future<pw.ThemeData?> _fonts() async {
     try {
       return pw.ThemeData.withFont(
-        base: await PdfGoogleFonts.notoSansRegular(),
-        bold: await PdfGoogleFonts.notoSansBold(),
+        base: await PdfGoogleFonts.notoSansRegular().timeout(const Duration(seconds: 15)),
+        bold: await PdfGoogleFonts.notoSansBold().timeout(const Duration(seconds: 15)),
       );
     } catch (_) {
       return null; // offline: built-in font
