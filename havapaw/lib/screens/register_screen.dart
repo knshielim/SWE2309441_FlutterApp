@@ -3,7 +3,6 @@ import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import 'consent_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -35,13 +34,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const ConsentGate()),
-          (_) => false,
-        );
-      }
+      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
       setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
     } finally {

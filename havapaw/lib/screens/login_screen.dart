@@ -3,25 +3,26 @@ import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import 'consent_screen.dart';
 import 'register_screen.dart';
- 
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
- 
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
- 
+
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
- 
+  final _formKey = GlobalKey<FormState>();
+
   // Signs in with email and password.
   Future<void> _login() async {
+    if (!(_formKey.currentState?.validate() ?? true)) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -31,14 +32,13 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const ConsentGate()),
-        );
-      }
+      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      if (mounted)
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
-      setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
+      setState(
+        () => _errorMessage = e.toString().replaceAll('Exception: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _resetPassword() async {
     final emailController = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    
+
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -61,7 +61,10 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: InputDecoration(
               labelText: 'email'.tr(),
               hintText: 'enter_email_hint'.tr(),
-              prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textGrey),
+              prefixIcon: const Icon(
+                Icons.email_outlined,
+                color: AppColors.textGrey,
+              ),
             ),
             autocorrect: false,
             validator: Validators.email,
@@ -76,7 +79,9 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () async {
               if (formKey.currentState!.validate()) {
                 try {
-                  await AuthService.resetPassword(email: emailController.text.trim());
+                  await AuthService.resetPassword(
+                    email: emailController.text.trim(),
+                  );
                   if (!mounted) return;
                   Navigator.pop(dialogContext);
                   if (!mounted) return;
@@ -106,26 +111,25 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await AuthService.signInWithGoogle();
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const ConsentGate()),
-        );
-      }
+      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      if (mounted)
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
-      setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
+      setState(
+        () => _errorMessage = e.toString().replaceAll('Exception: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
- 
+
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,16 +152,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   opacity: 0.15,
                   child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      childAspectRatio: 1,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 5,
+                          childAspectRatio: 1,
+                        ),
                     itemCount: 50,
-                    itemBuilder: (_, a) => const Icon(
-                      Icons.pets,
-                      color: Colors.white,
-                      size: 28,
-                    ),
+                    itemBuilder: (_, a) =>
+                        const Icon(Icons.pets, color: Colors.white, size: 28),
                   ),
                 ),
                 // Logo centred
@@ -211,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
- 
+
           // Login form
           SingleChildScrollView(
             child: Padding(
@@ -234,145 +236,197 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'login'.tr(),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.slateDark,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'login'.tr(),
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.slateDark,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'welcome_back'.tr(),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textGrey,
+                      Text(
+                        'welcome_back'.tr(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textGrey,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
-                        labelText: 'email'.tr(),
-                        hintText: 'enter_email_hint'.tr(),
-                        prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textGrey),
-                      ),
-                      autocorrect: false,
-                      validator: Validators.email,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      decoration: InputDecoration(
-                        labelText: 'password'.tr(),
-                        hintText: 'enter_password_hint'.tr(),
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textGrey),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      const SizedBox(height: 24),
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          labelText: 'email'.tr(),
+                          hintText: 'enter_email_hint'.tr(),
+                          prefixIcon: const Icon(
+                            Icons.email_outlined,
                             color: AppColors.textGrey,
                           ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                         ),
+                        autocorrect: false,
+                        validator: Validators.email,
                       ),
-                      validator: Validators.loginPassword,
-                    ),
-                    const SizedBox(height: 6),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _resetPassword,
-                        child: Text(
-                          'forgot_password'.tr(),
-                          style: const TextStyle(color: AppColors.primaryTeal, fontSize: 13),
-                        ),
-                      ),
-                    ),
-                    if (_errorMessage != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.alertRed.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.error_outline, color: AppColors.alertRed, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _errorMessage!,
-                                style: const TextStyle(color: AppColors.alertRed, fontSize: 13),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: _isLoading ? null : _login,
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                            )
-                          : Text('login'.tr()),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('or_login_with'.tr(), style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
-                        ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red, fontSize: 18)),
-                        label: Text('google'.tr(), style: const TextStyle(color: AppColors.slateDark)),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          side: const BorderSide(color: AppColors.divider),
-                        ),
-                        onPressed: _isLoading ? null : _signInWithGoogle,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text("dont_have_account".tr(), style: const TextStyle(color: AppColors.textGrey, fontSize: 14)),
-                        GestureDetector(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'password'.tr(),
+                          hintText: 'enter_password_hint'.tr(),
+                          prefixIcon: const Icon(
+                            Icons.lock_outline,
+                            color: AppColors.textGrey,
                           ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: AppColors.textGrey,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                          ),
+                        ),
+                        validator: Validators.loginPassword,
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _resetPassword,
                           child: Text(
-                            'register_now'.tr(),
+                            'forgot_password'.tr(),
                             style: const TextStyle(
                               color: AppColors.primaryTeal,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_errorMessage != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.alertRed.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: AppColors.alertRed,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: AppColors.alertRed,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: _isLoading ? null : _login,
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 22,
+                                width: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : Text('login'.tr()),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'or_login_with'.tr(),
+                              style: TextStyle(
+                                color: AppColors.textGrey,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: const Text(
+                            'G',
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
+                              color: Colors.red,
+                              fontSize: 18,
+                            ),
+                          ),
+                          label: Text(
+                            'google'.tr(),
+                            style: const TextStyle(color: AppColors.slateDark),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            side: const BorderSide(color: AppColors.divider),
+                          ),
+                          onPressed: _isLoading ? null : _signInWithGoogle,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "dont_have_account".tr(),
+                            style: const TextStyle(
+                              color: AppColors.textGrey,
                               fontSize: 14,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterScreen(),
+                              ),
+                            ),
+                            child: Text(
+                              'register_now'.tr(),
+                              style: const TextStyle(
+                                color: AppColors.primaryTeal,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
