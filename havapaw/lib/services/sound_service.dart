@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -146,7 +147,9 @@ class SoundService {
     if (!_isSfxEnabled) return;
     try {
       await _sfxPlayer.play(AssetSource('audio/click.mp3'));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Sound: $e'); // non-fatal, logged for debugging
+    }
   }
 
   // Plays a success sound.
@@ -154,7 +157,9 @@ class SoundService {
     if (!_isSfxEnabled) return;
     try {
       await _sfxPlayer.play(AssetSource('audio/success.mp3'));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Sound: $e'); // non-fatal, logged for debugging
+    }
   }
 
   // Plays an error sound.
@@ -162,7 +167,9 @@ class SoundService {
     if (!_isSfxEnabled) return;
     try {
       await _sfxPlayer.play(AssetSource('audio/error.mp3'));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Sound: $e'); // non-fatal, logged for debugging
+    }
   }
 
   // Plays a notification sound.
@@ -170,7 +177,9 @@ class SoundService {
     if (!_isSfxEnabled) return;
     try {
       await _sfxPlayer.play(AssetSource('audio/notification.mp3'));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Sound: $e'); // non-fatal, logged for debugging
+    }
   }
 
   // Releases audio player resources.

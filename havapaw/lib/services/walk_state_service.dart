@@ -28,7 +28,9 @@ class WalkStateService {
             .collection('users')
             .doc(uid)
             .set({'onWalk': isOnWalk}, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Walk state: $e'); // non-fatal, logged for debugging
+      }
     }
   }
 

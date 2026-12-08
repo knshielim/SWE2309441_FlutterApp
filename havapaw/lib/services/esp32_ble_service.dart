@@ -226,7 +226,9 @@ class Esp32BleService {
   static Future<void> stopScan() async {
     try {
       await FlutterBluePlus.stopScan();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('BLE: $e'); // non-fatal, logged for debugging
+    }
     await _scanSub?.cancel();
     _scanSub = null;
   }
@@ -292,7 +294,9 @@ class Esp32BleService {
           final bytes = await deviceIdChar.read();
           final id = utf8.decode(bytes).trim();
           if (id.isNotEmpty) boundId = id;
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('BLE: $e'); // non-fatal, logged for debugging
+        }
       }
 
       if (onDeviceIdResolved != null) {
@@ -360,7 +364,9 @@ class Esp32BleService {
     } finally {
       try {
         await device.disconnect();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('BLE: $e'); // non-fatal, logged for debugging
+      }
     }
   }
 }

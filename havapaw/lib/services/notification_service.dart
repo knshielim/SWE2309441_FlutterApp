@@ -131,7 +131,9 @@ class NotificationService {
           .collection('fcmTokens')
           .doc(token)
           .delete();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Notifications: $e'); // non-fatal, logged for debugging
+    }
   }
 
   // Shows a local notification when a push message arrives in the foreground.

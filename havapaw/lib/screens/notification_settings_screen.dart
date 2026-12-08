@@ -58,7 +58,9 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'alertPrefs': {cloudKey: value},
         }, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Notification settings: $e'); // non-fatal, logged for debugging
+      }
     }
   }
 
