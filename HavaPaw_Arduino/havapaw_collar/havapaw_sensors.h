@@ -4,6 +4,9 @@
 
 static const float    STEP_THRESHOLD_G       = 0.18f;  // |a| must exceed its slow average by this much
 static const uint32_t MIN_STEP_INTERVAL_MS   = 250;    // ignore peaks closer than this (max ~4 steps/s)
+static const uint32_t MAX_STEP_INTERVAL_MS   = 1500;   // a longer pause ends the walking run
+static const int      STEPS_TO_CONFIRM       = 5;      // peaks in a steady rhythm before any are counted
+static const float    RHYTHM_TOLERANCE       = 0.3f;   // each gap may differ from the last by at most 30%
 
 static const int      STEP_WINDOW_MIN        = 5;
 static const uint32_t STEP_MIN_ELAPSED_MS    = 60000;  // do not report steps in the first minute after boot
@@ -47,28 +50,66 @@ struct MedianFilter {
   }
 };
 
+// Counts steps only while the movement is rhythmic, like walking or trotting.
+// Single bumps, shaking and fidgeting (e.g. a dog playing on a lap) produce peaks with irregular
+// gaps, so they never reach STEPS_TO_CONFIRM peaks in a row and are not counted.
 struct StepDetector {
   float baseline = 1.0f;     // slow average of |a| (about 1 g, gravity)
   bool  aboveThreshold = false;
-  uint32_t lastStepMs = 0;
-  bool  hasStepped = false;
+  uint32_t lastPeakMs = 0;
+  uint32_t lastGapMs = 0;
+  bool  hasPeak = false;
+  int   runLength = 0;       // peaks in the current steady run
+  bool  confirmed = false;   // run reached STEPS_TO_CONFIRM, so steps are now counted as they happen
 
-  // magG = sqrt(ax^2 + ay^2 + az^2) in g. Returns true when a step is detected.
-  bool update(float magG, uint32_t nowMs) {
+  void resetRun() { runLength = 0; confirmed = false; lastGapMs = 0; }
+
+  // A peak that keeps the rhythm going: gap within limits and similar to the previous gap.
+  bool continuesRhythm(uint32_t gap) const {
+    if (gap > MAX_STEP_INTERVAL_MS) return false;
+    if (lastGapMs == 0) return true;
+    float ratio = (float)gap / (float)lastGapMs;
+    return ratio >= 1.0f - RHYTHM_TOLERANCE && ratio <= 1.0f / (1.0f - RHYTHM_TOLERANCE);
+  }
+
+  // magG = sqrt(ax^2 + ay^2 + az^2) in g. Returns how many steps to add now (0 most of the time;
+  // STEPS_TO_CONFIRM when a run is first confirmed, then 1 per step while the rhythm continues).
+  uint32_t update(float magG, uint32_t nowMs) {
     baseline += 0.02f * (magG - baseline);          // ~1 s time constant at 50 Hz
     float dev = magG - baseline;
-    bool step = false;
+    uint32_t steps = 0;
+
+    if (hasPeak && runLength > 0 && (uint32_t)(nowMs - lastPeakMs) > MAX_STEP_INTERVAL_MS) {
+      resetRun();                                   // stopped walking
+    }
+
     if (!aboveThreshold && dev >= STEP_THRESHOLD_G) {
       aboveThreshold = true;
-      if (!hasStepped || (uint32_t)(nowMs - lastStepMs) >= MIN_STEP_INTERVAL_MS) {
-        step = true;
-        lastStepMs = nowMs;
-        hasStepped = true;
+      uint32_t gap = hasPeak ? (uint32_t)(nowMs - lastPeakMs) : 0;
+      if (hasPeak && gap < MIN_STEP_INTERVAL_MS) return 0;   // same footfall, ignore
+
+      if (!hasPeak || runLength == 0) {
+        runLength = 1;                              // first peak of a possible run
+        lastGapMs = 0;
+      } else if (continuesRhythm(gap)) {
+        runLength++;
+        lastGapMs = gap;
+        if (confirmed) {
+          steps = 1;
+        } else if (runLength >= STEPS_TO_CONFIRM) {
+          confirmed = true;
+          steps = (uint32_t)runLength;              // credit the peaks that built the run
+        }
+      } else {
+        resetRun();                                 // rhythm broken: this peak starts a new run
+        runLength = 1;
       }
+      lastPeakMs = nowMs;
+      hasPeak = true;
     } else if (aboveThreshold && dev < STEP_THRESHOLD_G * 0.5f) {
       aboveThreshold = false;                       // hysteresis: re-arm only after it falls back
     }
-    return step;
+    return steps;
   }
 };
 
@@ -259,7 +300,8 @@ static void sensorTask(void *) {
       s.az = a.acceleration.z / G;
       s.mpuOk = true;
       float mag = sqrtf(s.ax * s.ax + s.ay * s.ay + s.az * s.az);
-      if (g_stepDet.update(mag, now)) g_stepWin.add(now, 1);
+      uint32_t newSteps = g_stepDet.update(mag, now);
+      if (newSteps > 0) g_stepWin.add(now, newSteps);
     }
 
     if (g_ppgOk) ppgService(now);

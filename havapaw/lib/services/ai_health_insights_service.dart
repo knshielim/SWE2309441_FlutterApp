@@ -75,9 +75,13 @@ class AIHealthInsightsService {
   ) {
     final insights = <HealthInsight>[];
 
-    if (data.length < 5) return insights;
-
-    final heartRates = data.map((d) => d.heartRate?.toDouble() ?? 0.0).toList();
+    // Readings without a heart rate (sensor not settled) are skipped, not counted as 0 BPM.
+    final heartRates = data
+        .map((d) => d.heartRate?.toDouble())
+        .whereType<double>()
+        .where((hr) => hr > 0)
+        .toList();
+    if (heartRates.length < 5) return insights;
     final avgHeartRate = heartRates.reduce((a, b) => a + b) / heartRates.length;
     final variance = _calculateVariance(heartRates, avgHeartRate);
 
