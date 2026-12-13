@@ -15,11 +15,14 @@ class MLClassificationResult {
   final PetActivityState state;
   final double confidence;
   final Map<PetActivityState, double> allProbabilities;
+  // True when the collar's temperature was a skin/fur reading and was left out of the prediction.
+  final bool temperatureExcluded;
 
   MLClassificationResult({
     required this.state,
     required this.confidence,
     required this.allProbabilities,
+    this.temperatureExcluded = false,
   });
 }
 
@@ -86,8 +89,16 @@ class MLHealthClassifierService {
       state: _labelOrder[bestIndex],
       confidence: probs[bestIndex],
       allProbabilities: probMap,
+      temperatureExcluded: isSurfaceTemperature(reading.temperature!),
     );
   }
+
+  // The model was trained on core body temperature (about 38-39 C). The collar's probe sits on
+  // fur/skin and reads several degrees lower, which the model would treat as a severe anomaly.
+  // Readings below this are taken as surface temperatures and replaced by a neutral core value.
+  static const double minCoreTemperatureC = 37.0;
+
+  static bool isSurfaceTemperature(double tempC) => tempC < minCoreTemperatureC;
 
   static List<double>? buildFeatureVector(
     CollarData reading,
@@ -97,9 +108,12 @@ class MLHealthClassifierService {
   }) {
     final days = summaries ?? DailySummary.fromReadings([...historicalData, reading]);
     final heartRate = reading.heartRate?.toDouble();
-    final temperature = reading.temperature;
+    final measuredTemp = reading.temperature;
     final steps = reading.steps ?? 0;
-    if (heartRate == null || temperature == null) return null;
+    if (heartRate == null || measuredTemp == null) return null;
+    // Neutral resting core temperature (the training data's baseline) when the probe reads the surface
+    final neutralCore = pet.type.toLowerCase() == 'dog' ? 38.5 : 38.8;
+    final temperature = isSurfaceTemperature(measuredTemp) ? neutralCore : measuredTemp;
 
     final spo2 = reading.bloodOxygen ?? 97.5; // sensible default if unavailable
     final activityIndex = HealthIntelligenceService.calculateActivityIndex(

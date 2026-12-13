@@ -74,7 +74,7 @@ class VirtualVetService {
     final data = Map<String, dynamic>.from(result.data as Map);
     return VirtualVetAdvice(
       advice: data['advice'] as String,
-      model: data['model'] as String? ?? 'gpt-4o',
+      model: data['model'] as String? ?? 'gemini',
       generatedAt: DateTime.tryParse(data['generatedAt'] as String? ?? '') ?? DateTime.now(),
     );
   }

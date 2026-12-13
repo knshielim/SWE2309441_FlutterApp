@@ -546,7 +546,7 @@
   "consent_save_error": "Tidak dapat menyimpan pilihan Anda. Silakan coba lagi.",
   "consent_title": "Data Anda, pilihan Anda",
   "consent_p1": "HavaPaw mengumpulkan data dari kalung hewan Anda (detak jantung, suhu, oksigen darah, gerakan, dan lokasi GPS) bersama profil hewan Anda (spesies, ras, tanggal lahir, dan berat). Data ini digunakan untuk menampilkan kesehatan dan lokasi hewan Anda, mengirim peringatan, dan mempelajari kondisi normal hewan Anda.",
-  "consent_p2": "Saat Anda menggunakan Dokter Hewan Virtual, ringkasan singkat profil dan data terbaru hewan Anda dikirim ke layanan AI (OpenAI) untuk menulis saran. Ini hanya panduan dan tidak menggantikan dokter hewan.",
+  "consent_p2": "Saat Anda menggunakan Dokter Hewan Virtual, ringkasan singkat profil dan data terbaru hewan Anda dikirim ke layanan AI (Google Gemini) untuk menulis saran. Ini hanya panduan dan tidak menggantikan dokter hewan.",
   "consent_p3": "Data Anda disimpan di akun Anda sendiri, sesuai dengan Personal Data Protection Act 2010 (Malaysia). Anda dapat menarik persetujuan kapan saja dengan keluar dan meminta akun Anda dihapus.",
   "consent_agree_terms": "Saya telah membaca dan menyetujui Kebijakan Privasi dan Ketentuan Layanan.",
   "consent_agree_data": "Saya menyetujui HavaPaw mengumpulkan dan memproses data kesehatan dan lokasi hewan saya, termasuk mengirim ringkasan ke layanan AI untuk Dokter Hewan Virtual.",
@@ -664,5 +664,7 @@
   "hi_trend_m": "Aktivitas terus menurun",
   "hi_trend_r": "Pantau tanda kelelahan atau sakit. Pastikan minum cukup.",
   "ins_sum_attn_many": "Secara keseluruhan, beberapa hal perlu diperhatikan. Konsultasikan ke dokter hewan untuk saran yang sesuai.",
-  "ins_sum_attn_few": "Secara keseluruhan, kesehatan tampak stabil dengan sedikit saran. Konsultasikan ke dokter hewan untuk saran yang sesuai."
+  "ins_sum_attn_few": "Secara keseluruhan, kesehatan tampak stabil dengan sedikit saran. Konsultasikan ke dokter hewan untuk saran yang sesuai.",
+  "ml_temp_excluded": "Suhu tidak digunakan: kalung mengukur suhu bulu/kulit, yang lebih rendah dari suhu tubuh yang dipakai untuk melatih model.",
+  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akun layanan AI sudah habis. Bagian lain aplikasi tetap berfungsi."
 }

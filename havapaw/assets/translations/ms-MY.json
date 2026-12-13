@@ -546,7 +546,7 @@
   "consent_save_error": "Tidak dapat menyimpan pilihan anda. Sila cuba lagi.",
   "consent_title": "Data anda, pilihan anda",
   "consent_p1": "HavaPaw mengumpul bacaan daripada kolar haiwan anda (kadar denyutan jantung, suhu, oksigen darah, pergerakan dan lokasi GPS) bersama profil haiwan anda (spesies, baka, tarikh lahir dan berat). Ini digunakan untuk menunjukkan kesihatan dan lokasi haiwan anda, menghantar amaran, dan mempelajari apa yang normal bagi haiwan anda.",
-  "consent_p2": "Apabila anda menggunakan Doktor Haiwan Maya, ringkasan pendek profil dan bacaan terkini haiwan anda dihantar kepada perkhidmatan AI (OpenAI) untuk menulis nasihat. Ia hanya panduan dan tidak menggantikan doktor haiwan.",
+  "consent_p2": "Apabila anda menggunakan Doktor Haiwan Maya, ringkasan pendek profil dan bacaan terkini haiwan anda dihantar kepada perkhidmatan AI (Google Gemini) untuk menulis nasihat. Ia hanya panduan dan tidak menggantikan doktor haiwan.",
   "consent_p3": "Data anda disimpan dalam akaun anda sendiri, selaras dengan Akta Perlindungan Data Peribadi 2010 (Malaysia). Anda boleh menarik balik persetujuan pada bila-bila masa dengan log keluar dan meminta akaun anda dipadam.",
   "consent_agree_terms": "Saya telah membaca dan bersetuju dengan Dasar Privasi dan Terma Perkhidmatan.",
   "consent_agree_data": "Saya bersetuju HavaPaw mengumpul dan memproses data kesihatan dan lokasi haiwan saya, termasuk menghantar ringkasan kepada perkhidmatan AI untuk Doktor Haiwan Maya.",
@@ -664,5 +664,7 @@
   "hi_trend_m": "Aktiviti semakin menurun",
   "hi_trend_r": "Perhatikan tanda-tanda keletihan atau sakit. Pastikan minum air yang cukup.",
   "ins_sum_attn_many": "Secara keseluruhan, beberapa perkara perlu diberi perhatian. Berjumpa doktor haiwan untuk nasihat khusus.",
-  "ins_sum_attn_few": "Secara keseluruhan, kesihatan kelihatan stabil dengan beberapa cadangan kecil. Berjumpa doktor haiwan untuk nasihat khusus."
+  "ins_sum_attn_few": "Secara keseluruhan, kesihatan kelihatan stabil dengan beberapa cadangan kecil. Berjumpa doktor haiwan untuk nasihat khusus.",
+  "ml_temp_excluded": "Suhu tidak digunakan: kolar mengukur suhu bulu/kulit, yang lebih rendah daripada suhu badan yang digunakan untuk melatih model.",
+  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akaun perkhidmatan AI telah habis. Bahagian lain aplikasi masih berfungsi."
 }

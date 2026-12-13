@@ -1,10 +1,49 @@
 // Cloud Functions: Virtual Vet, collar upload and alerts
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { defineSecret } = require("firebase-functions/params");
+const { defineSecret, defineString } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
-const OpenAI = require("openai");
 
-const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
+// Google AI Studio (Gemini) key, stored in Secret Manager: firebase functions:secrets:set GEMINI_API_KEY
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+// Model can be changed without code changes by adding GEMINI_MODEL=... to functions/.env
+const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-2.5-flash" });
+
+class AiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// Sends one prompt to Gemini and returns { text, model }. Throws AiError with the HTTP status on failure.
+async function generateText({ system, user, temperature = 0.4, maxTokens = 400, timeoutMs = 25000 }) {
+  const model = GEMINI_MODEL.value() || "gemini-2.5-flash";
+  const generationConfig = { temperature, maxOutputTokens: maxTokens };
+  // 2.5 models "think" first and that counts against maxOutputTokens; short notes do not need it
+  if (model.includes("2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY.value() },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig,
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new AiError(res.status, data?.error?.message || `Gemini HTTP ${res.status}`);
+  }
+  const text = (data?.candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || "")
+    .join("")
+    .trim();
+  return { text, model };
+}
 
 const SYSTEM_PROMPT = `You are the "Virtual Vet" feature inside HavaPaw, a smart pet collar app.
 You receive a pet's profile and a summary of recent sensor readings plus a
@@ -26,10 +65,14 @@ Rules:
   directly first, still grounded in the sensor data and classification
   provided, before adding any extra notes.`;
 
-// Virtual Vet (GPT-4)
+// Virtual Vet (Gemini)
 exports.generateVirtualVetAdvice = onCall(
-  { secrets: [OPENAI_API_KEY], cors: true, maxInstances: 10 },
+  { secrets: [GEMINI_API_KEY], cors: true, maxInstances: 10 },
   async (request) => {
+    // Only signed-in app users may use the AI key
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in to use the Virtual Vet.");
+    }
     const data = request.data || {};
     const { petName, species, breed, age, weight, reading, classification, question, context } = data;
 
@@ -66,29 +109,28 @@ ${trimmedQuestion
   : "Write the Virtual Vet note for the owner now."}`;
 
     try {
-      const openai = new OpenAI({ apiKey: OPENAI_API_KEY.value() });
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userPrompt },
-        ],
+      const { text: advice, model } = await generateText({
+        system: SYSTEM_PROMPT,
+        user: userPrompt,
         temperature: 0.4,
-        max_tokens: 350,
+        maxTokens: 400,
       });
-
-      const advice = completion.choices?.[0]?.message?.content?.trim();
       if (!advice) {
         throw new HttpsError("internal", "Empty response from model.");
       }
 
       return {
         advice,
-        model: completion.model,
+        model,
         generatedAt: new Date().toISOString(),
       };
     } catch (err) {
       logger.error("Virtual Vet generation failed", err);
+      if (err instanceof HttpsError) throw err;
+      // 429 = free-tier limit reached or no credit left
+      if (err && err.status === 429) {
+        throw new HttpsError("resource-exhausted", "The AI service has no credit left or is busy.");
+      }
       throw new HttpsError("internal", "Failed to generate Virtual Vet advice.");
     }
   }
@@ -184,7 +226,7 @@ with the pet's normal, and one concrete thing to do now. Stay calm. Never give a
 diagnosis. If the change is large or the temperature is high, suggest contacting
 a vet. Plain text only, no emoji, no markdown.`;
 
-// GPT-4 note for a baseline deviation
+// AI note for a baseline deviation
 async function deviationAlert(pet, reading, dev) {
   const name = pet.name || "Your pet";
   const pct = Math.round(Math.abs(dev.deviation) * 100);
@@ -194,7 +236,7 @@ async function deviationAlert(pet, reading, dev) {
     type: "baselineDeviation",
     severity: Math.abs(dev.deviation) >= 0.5 ? 0.85 : 0.65,
     title: `${name}'s heart rate is ${pct}% ${dir} than usual`,
-    // Used if GPT-4 is unavailable.
+    // Used if the AI service is unavailable.
     body: `${name}'s ${stateText} heart rate is ${Math.round(reading.heartRate)} bpm; ` +
       `normal for ${name} is about ${Math.round(dev.baselineHr)} bpm. Check on ${name}.`,
     deviation: dev.deviation,
@@ -202,31 +244,24 @@ async function deviationAlert(pet, reading, dev) {
   };
   try {
     const age = rules.petAgeYears(pet.birthday);
-    const openai = new OpenAI({ apiKey: OPENAI_API_KEY.value(), timeout: 15000, maxRetries: 1 });
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        { role: "system", content: DEVIATION_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Pet: ${name}, ${pet.type || "unknown species"}, breed ${pet.breed || "unknown"}, ` +
+    const { text, model } = await generateText({
+      system: DEVIATION_SYSTEM_PROMPT,
+      user: `Pet: ${name}, ${pet.type || "unknown species"}, breed ${pet.breed || "unknown"}, ` +
             `${age || "unknown"} years, ${pet.weight || "unknown"} kg.
 State: ${stateText} (${reading.steps} steps in the last 5 minutes).
 Heart rate now: ${Math.round(reading.heartRate)} bpm. Personal ${stateText} baseline: ` +
             `${Math.round(dev.baselineHr)} bpm over the previous ${dev.baselineDays} day(s) (${pct}% ${dir}).
 Temperature: ${reading.temperature ?? "n/a"} degC. SpO2: ${reading.bloodOxygen ?? "n/a"}%.`,
-        },
-      ],
       temperature: 0.3,
-      max_tokens: 120,
+      maxTokens: 150,
+      timeoutMs: 15000,
     });
-    const text = completion.choices?.[0]?.message?.content?.trim();
     if (text) {
       alert.body = text.length > 300 ? `${text.slice(0, 297)}...` : text;
-      alert.generatedBy = completion.model;
+      alert.generatedBy = model;
     }
   } catch (e) {
-    logger.warn("GPT-4 deviation note failed; sending the fallback text", e);
+    logger.warn("AI deviation note failed; sending the fallback text", e);
   }
   return alert;
 }
@@ -277,7 +312,7 @@ async function sendPush(uid, petId, alert, { record: saveRecord = true } = {}) {
 
 // Alerts for each new collar reading
 exports.onCollarReading = onDocumentCreated(
-  { document: "users/{uid}/collarData/{docId}", maxInstances: 20, secrets: [OPENAI_API_KEY] },
+  { document: "users/{uid}/collarData/{docId}", maxInstances: 20, secrets: [GEMINI_API_KEY] },
   async (event) => {
     const snap = event.data;
     if (!snap) return;

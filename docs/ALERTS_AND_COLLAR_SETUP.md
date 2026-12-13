@@ -5,7 +5,7 @@
 ```bash
 cd havapaw/functions && npm install && npm test      # 8 tests should pass
 cd .. 
-firebase functions:secrets:set OPENAI_API_KEY         # only if not set already
+firebase functions:secrets:set GEMINI_API_KEY         # Google AI Studio key; only if not set already
 firebase deploy --only functions,firestore:rules
 ```
 
@@ -45,7 +45,7 @@ Firestore may ask for composite indexes the first time the geofence query runs
 | Geofence | Make a 50 m zone, walk out with Walk mode OFF | push "left the safe zone" after 2 readings |
 | Walk mode | Same, Walk mode ON | no push |
 | Health alert | Lower a pet's weight/age in the profile or temporarily lower the limit in `rules.js`, or post a test reading | push after 2 abnormal readings, then at most one per 15 min |
-| Baseline deviation | Needs at least one earlier day of readings (60+ in the same resting/active state). Then send two resting readings 35%+ above that baseline, or edit `daily` in `alertState/<petId>` to fake a baseline | push written by GPT-4, e.g. "heart rate is 40% higher than usual"; `alerts` doc has `generatedBy` |
+| Baseline deviation | Needs at least one earlier day of readings (60+ in the same resting/active state). Then send two resting readings 35%+ above that baseline, or edit `daily` in `alertState/<petId>` to fake a baseline | push written by Gemini, e.g. "heart rate is 40% higher than usual"; `alerts` doc has `generatedBy` |
 | Alert history | Health screen -> Alert history; tap 👍 or 👎 on an alert | alert listed; its `users/<uid>/alerts` doc gets `feedback: useful / not_useful` |
 | Daily summary | After a few uploads, open `users/<uid>/pets/<petId>/dailyStats/<today>` | `stepsSum`, `stepsN`, `restHrSum`, `restHrN` increase with each reading |
 | Low battery | Battery under 15 % | one push, re-arms after 25 % |
@@ -98,7 +98,7 @@ work immediately. While `run` is sending (every 30 s), type:
 |---|---|
 | `resting`, `active`, `stressed` | readings for that state |
 | `anomaly fever` / `hypoxia` / `tachycardia` / `dehydration` | readings for that anomaly |
-| `deviation` | resting, but heart rate 45% above normal (tests the GPT-4 baseline alert) |
+| `deviation` | resting, but heart rate 45% above normal (tests the Gemini baseline alert) |
 | `battery 12` | set the battery level |
 | `outside` / `home` | move outside the safe zone / back |
 | `send`, `status`, `quit` | send now, show state, stop |

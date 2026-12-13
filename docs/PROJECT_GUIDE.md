@@ -18,7 +18,7 @@ picture, then dip into the part you need.
 6. [The mobile app (Flutter)](#6-the-mobile-app-flutter)
 7. [Health logic: thresholds, baselines and alerts](#7-health-logic-thresholds-baselines-and-alerts)
 8. [Machine learning pipeline](#8-machine-learning-pipeline)
-9. [LLM features (GPT-4o)](#9-llm-features-gpt-4o)
+9. [LLM features (Gemini)](#9-llm-features-gemini)
 10. [Developer tools: virtual collar and USB bridge](#10-developer-tools-virtual-collar-and-usb-bridge)
 11. [Security and privacy](#11-security-and-privacy)
 12. [Testing](#12-testing)
@@ -42,7 +42,7 @@ HavaPaw is a smart collar plus a phone app that helps owners look after a dog or
   and two "intelligent" features:
   - a **Random Forest** model (run on the phone as TensorFlow Lite) that classifies the pet's state as
     *resting, active, stressed* or *anomaly*;
-  - a **Virtual Vet** powered by **GPT-4o** that turns the data into plain-language guidance.
+  - a **Virtual Vet** powered by **Gemini** that turns the data into plain-language guidance.
 
 The key idea is **personalisation**: every pet gets its own limits (based on species, size, age) and,
 over time, its own learned resting heart-rate baseline.
@@ -73,7 +73,7 @@ over time, its own learned resting heart-rate baseline.
  ┌──────────────────────────────┐      ┌─────────────────────┐
  │ Cloud Function onCollarReading│────▶│ Firebase Cloud       │──▶ push to phone
  │ daily stats, alert rules,     │      │ Messaging (FCM)      │
- │ GPT-4o note for deviations    │      └─────────────────────┘
+ │ Gemini note for deviations    │      └─────────────────────┘
  └──────────────────────────────┘
    + generateVirtualVetAdvice (called by the app)   + dailyDigest (8 pm every day)
 ```
@@ -91,7 +91,7 @@ over time, its own learned resting heart-rate baseline.
    - adds the reading to the pet's **daily summary** (`dailyStats/{date}`);
    - checks the **health rules** (needs 2 abnormal readings in a row, 15-minute cooldown);
    - checks the **baseline deviation** rule (≥ 35 % different from the pet's own 3-day normal) and asks
-     GPT-4o to write a short note;
+     Gemini to write a short note;
    - checks **battery** and **safe zone**;
    - saves each alert to `users/{uid}/alerts` and sends it as a push notification.
 5. The app is listening to Firestore, so the new reading appears on screen within a second or two. The
@@ -260,10 +260,10 @@ Dates in `dailyStats` use **Malaysia time (UTC+8)**, so a day runs from local mi
 |---|---|---|---|
 | `ingestCollarData` | HTTPS POST from the collar | us-central1 | Checks the device token, validates value ranges (`sanitizeReading`), rate limit, writes the reading |
 | `onCollarReading` | new `collarData` document | asia-southeast1 | Daily summary, health/deviation/battery/geofence alerts, push notifications |
-| `generateVirtualVetAdvice` | called by the app | us-central1 | Builds a prompt from the profile, latest reading, ML result, weekly summary and journal → GPT-4o |
+| `generateVirtualVetAdvice` | called by the app | us-central1 | Builds a prompt from the profile, latest reading, ML result, weekly summary and journal → Gemini |
 | `dailyDigest` | schedule, 8 pm Malaysia time | us-central1 | One summary push per pet ("Bobby's day: …"), not saved to alert history |
 
-The OpenAI key is stored as the secret `OPENAI_API_KEY` (Secret Manager), never in the code.
+The Google AI Studio (Gemini) key is stored as the secret `GEMINI_API_KEY` (Secret Manager), never in the code.
 
 ### 5.4 `functions/lib/rules.js`: the server's rules
 Kept separate from `index.js` so they can be unit tested without Firebase.
@@ -401,7 +401,7 @@ baseline = (n × own_mean + 30 × population_value) / (n + 30)
 | Source | Where | When |
 |---|---|---|
 | Health rules | server (`rules.js`) + shown in app | heart rate / temperature over limits, stress |
-| Baseline deviation | server | ±35 % from the pet's own 3-day normal for the same state; GPT-4o writes the note |
+| Baseline deviation | server | ±35 % from the pet's own 3-day normal for the same state; Gemini writes the note |
 | Low activity | app | today's activity < 65 % of the 3-day average (after enough readings) |
 | Geofence | server | outside every active safe zone (unless walk mode is on) |
 | Low battery | server | < 15 % |
@@ -506,12 +506,12 @@ automatically from **spike check-ins** (Playing → active, Scared/stressed → 
 
 ---
 
-## 9. LLM features (GPT-4o)
+## 9. LLM features (Gemini)
 
 | Feature | Where | Input | Output |
 |---|---|---|---|
 | **Virtual Vet** | AI Insights screen → `generateVirtualVetAdvice` | pet profile, latest reading, activity ratio, ML state and confidence, optional owner question, weekly summary, last 7 days of journal | 3–5 sentences + up to 3 next steps, never a diagnosis, ends with a disclaimer |
-| **Deviation note** | `onCollarReading` | pet, state, current vs baseline heart rate, temperature, SpO2 | one short push-notification body (≤300 chars); falls back to a fixed text if GPT is unavailable |
+| **Deviation note** | `onCollarReading` | pet, state, current vs baseline heart rate, temperature, SpO2 | one short push-notification body (≤300 chars); falls back to a fixed text if Gemini is unavailable |
 
 Design choices: the system prompts forbid diagnoses, ask for calm wording, and require referencing the
 actual readings; temperature 0.3–0.4 for consistent answers; owner-written text is clipped and marked as
@@ -556,7 +556,7 @@ Both tools save their token in a git-ignored JSON file. **Never commit the servi
   compares it in constant time.
 - **Transport security:** HTTPS with pinned Google root certificates on the collar.
 - **Input validation:** the server rejects out-of-range values and rate-limits each device.
-- **Secrets:** the OpenAI key is in Secret Manager; service-account keys are kept out of the repository
+- **Secrets:** the Google Gemini key is in Secret Manager; service-account keys are kept out of the repository
   (`.gitignore`).
 - **Consent:** users accept terms and data use before using the app (versioned).
 - **Data minimisation:** pet photos are stored as small base64 images; no documents are uploaded.

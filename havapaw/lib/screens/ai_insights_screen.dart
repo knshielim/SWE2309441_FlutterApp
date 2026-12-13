@@ -452,6 +452,21 @@ class _MLPredictionCard extends StatelessWidget {
               ),
             );
           }),
+          if (result.temperatureExcluded) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.thermostat_rounded, size: 15, color: AppColors.textGrey),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('ml_temp_excluded'.tr(),
+                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           if (calibration != null) ...[
             const SizedBox(height: 4),
             Divider(height: 1, color: AppColors.divider.withValues(alpha: 0.6)),
@@ -748,11 +763,12 @@ class _AIQueryCardState extends State<_AIQueryCard> {
         _isProcessing = false;
       });
     } catch (e) {
-      // Show the server's reason so problems (e.g. OpenAI key or credit) can be fixed
+      // Show the server's reason so problems (e.g. AI key or quota) can be fixed
       final detail = e is FirebaseFunctionsException ? '${e.code}: ${e.message ?? ''}' : e.toString();
       debugPrint('Virtual Vet failed: $detail');
+      final outOfCredit = e is FirebaseFunctionsException && e.code == 'resource-exhausted';
       setState(() {
-        _error = '${'virtual_vet_unavailable'.tr()}\n($detail)';
+        _error = outOfCredit ? 'virtual_vet_no_credit'.tr() : '${'virtual_vet_unavailable'.tr()}\n($detail)';
         _isProcessing = false;
       });
     }

@@ -56,6 +56,16 @@ void main() {
       expect(MLHealthClassifierService.buildFeatureVector(reading, pet, []), isNull);
     });
 
+    test('replaces a skin/fur temperature with a neutral core value', () {
+      final pet = _pet();
+      final skin = MLHealthClassifierService.buildFeatureVector(_reading(heartRate: 90, temperature: 33.0), pet, []);
+      final core = MLHealthClassifierService.buildFeatureVector(_reading(heartRate: 90, temperature: 39.2), pet, []);
+      expect(skin![1], pet.type.toLowerCase() == 'dog' ? 38.5 : 38.8);
+      expect(core![1], 39.2);
+      expect(MLHealthClassifierService.isSurfaceTemperature(33.0), isTrue);
+      expect(MLHealthClassifierService.isSurfaceTemperature(38.6), isFalse);
+    });
+
     test('produces exactly 11 features in the trained order', () {
       final pet = _pet();
       final reading = _reading(heartRate: 90, temperature: 38.5, steps: 100, ax: 0.1, ay: 0.1, az: 1.0, spo2: 97.0);
