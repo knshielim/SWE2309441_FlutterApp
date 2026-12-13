@@ -6,7 +6,7 @@ const logger = require("firebase-functions/logger");
 // Google AI Studio (Gemini) key, stored in Secret Manager: firebase functions:secrets:set GEMINI_API_KEY
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 // Model can be changed without code changes by adding GEMINI_MODEL=... to functions/.env
-const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-2.5-flash" });
+const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-3.5-flash-lite" });
 
 class AiError extends Error {
   constructor(status, message) {
@@ -17,9 +17,10 @@ class AiError extends Error {
 
 // Sends one prompt to Gemini and returns { text, model }. Throws AiError with the HTTP status on failure.
 async function generateText({ system, user, temperature = 0.4, maxTokens = 400, timeoutMs = 25000 }) {
-  const model = GEMINI_MODEL.value() || "gemini-2.5-flash";
+  const model = GEMINI_MODEL.value() || "gemini-3.5-flash-lite";
   const generationConfig = { temperature, maxOutputTokens: maxTokens };
-  // 2.5 models "think" first and that counts against maxOutputTokens; short notes do not need it
+  // 2.5 models "think" first and that counts against maxOutputTokens; short notes do not need it.
+  // Newer models choose their own thinking, so the token limits below leave room for it.
   if (model.includes("2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -113,7 +114,7 @@ ${trimmedQuestion
         system: SYSTEM_PROMPT,
         user: userPrompt,
         temperature: 0.4,
-        maxTokens: 400,
+        maxTokens: 1024,
       });
       if (!advice) {
         throw new HttpsError("internal", "Empty response from model.");
@@ -253,7 +254,7 @@ Heart rate now: ${Math.round(reading.heartRate)} bpm. Personal ${stateText} base
             `${Math.round(dev.baselineHr)} bpm over the previous ${dev.baselineDays} day(s) (${pct}% ${dir}).
 Temperature: ${reading.temperature ?? "n/a"} degC. SpO2: ${reading.bloodOxygen ?? "n/a"}%.`,
       temperature: 0.3,
-      maxTokens: 150,
+      maxTokens: 512,
       timeoutMs: 15000,
     });
     if (text) {

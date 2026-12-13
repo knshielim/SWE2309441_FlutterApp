@@ -6,7 +6,7 @@ Usage (PowerShell, from the repository folder; the key is never shown or saved):
   python tools\\test_gemini_key.py
   Remove-Item Env:GEMINI_API_KEY
 
-Optional: --model gemini-2.5-flash (the model the Cloud Functions use by default).
+Optional: --model <name> (the Cloud Functions use gemini-3.5-flash-lite by default).
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ def call(url, key, body=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", default="gemini-2.5-flash")
+    parser.add_argument("--model", default="gemini-3.5-flash-lite")
     args = parser.parse_args()
 
     key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -40,7 +40,7 @@ def main():
 
     body = {
         "contents": [{"role": "user", "parts": [{"text": "Reply with the single word: ok"}]}],
-        "generationConfig": {"maxOutputTokens": 20},
+        "generationConfig": {"maxOutputTokens": 256},
     }
     if "2.5" in args.model:
         body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
