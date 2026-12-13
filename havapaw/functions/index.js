@@ -132,7 +132,10 @@ ${trimmedQuestion
       if (err && err.status === 429) {
         throw new HttpsError("resource-exhausted", "The AI service has no credit left or is busy.");
       }
-      throw new HttpsError("internal", "Failed to generate Virtual Vet advice.");
+      // Pass on the AI service's reason (never the key) so problems can be fixed from the app
+      const reason = err instanceof AiError ? ` (Gemini HTTP ${err.status}: ${String(err.message).slice(0, 200)})` :
+        err && err.name === "TimeoutError" ? " (Gemini did not answer in time)" : "";
+      throw new HttpsError("internal", `Failed to generate Virtual Vet advice.${reason}`);
     }
   }
 );
