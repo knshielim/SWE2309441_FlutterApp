@@ -15,8 +15,10 @@ import '../models/pet.dart';
 
 class AIInsightsScreen extends StatefulWidget {
   final String petId;
+  // Opened from the Home shortcut: scroll straight to the Virtual Vet question box
+  final bool openVirtualVet;
 
-  const AIInsightsScreen({super.key, required this.petId});
+  const AIInsightsScreen({super.key, required this.petId, this.openVirtualVet = false});
 
   @override
   State<AIInsightsScreen> createState() => _AIInsightsScreenState();
@@ -34,11 +36,20 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
   MLClassificationResult? _mlResult;
   CalibratedBaseline? _calibration;
   String? _loadError;
+  final GlobalKey _virtualVetKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _loadInsights();
+    _loadInsights().then((_) {
+      if (!widget.openVirtualVet || !mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _virtualVetKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400), alignment: 0.05);
+        }
+      });
+    });
   }
 
   Future<void> _loadInsights() async {
@@ -345,6 +356,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                   ),
                   const SizedBox(height: 16),
                   _AIQueryCard(
+                    key: _virtualVetKey,
                     pet: _pet,
                     insights: _insights,
                     latestReading: _latestReading,
@@ -718,6 +730,7 @@ class _AIQueryCard extends StatefulWidget {
   final List<DailySummary> summaries;
 
   const _AIQueryCard({
+    super.key,
     required this.pet,
     required this.insights,
     required this.latestReading,

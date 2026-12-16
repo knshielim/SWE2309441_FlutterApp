@@ -666,5 +666,13 @@
   "ins_sum_attn_many": "Secara keseluruhan, beberapa hal perlu diperhatikan. Konsultasikan ke dokter hewan untuk saran yang sesuai.",
   "ins_sum_attn_few": "Secara keseluruhan, kesehatan tampak stabil dengan sedikit saran. Konsultasikan ke dokter hewan untuk saran yang sesuai.",
   "ml_temp_excluded": "Suhu tidak digunakan: kalung mengukur suhu bulu/kulit, yang lebih rendah dari suhu tubuh yang dipakai untuk melatih model.",
-  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akun layanan AI sudah habis. Bagian lain aplikasi tetap berfungsi."
+  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akun layanan AI sudah habis. Bagian lain aplikasi tetap berfungsi.",
+  "quick_actions": "Akses cepat",
+  "qa_virtual_vet": "Tanya Dokter Hewan Virtual",
+  "qa_trends": "Tren",
+  "qa_journal": "Jurnal",
+  "qa_vet_report": "Laporan dokter",
+  "qa_alerts": "Peringatan",
+  "qa_collar": "Kalung",
+  "signed_out_unexpectedly": "Anda keluar dari akun pada {time} tanpa menekan Keluar. Silakan masuk lagi."
 }

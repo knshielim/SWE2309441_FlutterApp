@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'notification_service.dart';
+import 'session_monitor.dart';
 
 // Handles user login, registration, and profile updates.
 class AuthService {
@@ -45,6 +46,7 @@ class AuthService {
 
   // Signs out the current user.
   static Future<void> signOut() async {
+    await SessionMonitor.markManualSignOut();
     await NotificationService.removeTokenForCurrentUser();
     await _auth.signOut();
   }

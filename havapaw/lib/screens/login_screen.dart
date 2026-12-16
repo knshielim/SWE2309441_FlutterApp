@@ -3,6 +3,7 @@ import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../services/session_monitor.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,6 +19,15 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
+  DateTime? _signedOutAt; // set when the last sign-out was not done with Log out
+
+  @override
+  void initState() {
+    super.initState();
+    SessionMonitor.unexpectedSignOutTime().then((at) {
+      if (mounted && at != null) setState(() => _signedOutAt = at);
+    });
+  }
   final _formKey = GlobalKey<FormState>();
 
   // Signs in with email and password.
@@ -33,8 +43,8 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text.trim(),
       );
       // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
-      if (mounted)
-        Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+      await SessionMonitor.clearUnexpected();
+      if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
       setState(
         () => _errorMessage = e.toString().replaceAll('Exception: ', ''),
@@ -112,8 +122,8 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService.signInWithGoogle();
       // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
-      if (mounted)
-        Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+      await SessionMonitor.clearUnexpected();
+      if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
       setState(
         () => _errorMessage = e.toString().replaceAll('Exception: ', ''),
@@ -256,6 +266,31 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.textGrey,
                         ),
                       ),
+                      if (_signedOutAt != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.lightTeal,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.info_outline, color: AppColors.primaryTeal, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'signed_out_unexpectedly'.tr(namedArgs: {
+                                    'time': DateFormat('d MMM, HH:mm').format(_signedOutAt!),
+                                  }),
+                                  style: const TextStyle(fontSize: 13, color: AppColors.slateDark),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _emailController,

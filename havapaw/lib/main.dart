@@ -13,6 +13,8 @@ import 'services/notification_service.dart';
 import 'services/selected_pet_service.dart';
 import 'services/sound_service.dart';
 import 'services/walk_state_service.dart';
+import 'services/session_monitor.dart';
+import 'dart:async';
 
 // Starts the app and loads Firebase, language, and saved settings.
 void main() async {
@@ -90,6 +92,20 @@ class AuthWrapper extends StatefulWidget {
 class _AuthWrapperState extends State<AuthWrapper> {
   // Created once: a new stream on every rebuild would reset the login page (and what was typed).
   final Stream<User?> _authChanges = FirebaseAuth.instance.authStateChanges();
+  StreamSubscription<User?>? _monitor;
+
+  @override
+  void initState() {
+    super.initState();
+    // Separate listener that records sign-outs the user did not ask for
+    _monitor = FirebaseAuth.instance.authStateChanges().listen((u) => SessionMonitor.onAuthState(u?.uid));
+  }
+
+  @override
+  void dispose() {
+    _monitor?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -666,5 +666,13 @@
   "ins_sum_attn_many": "总体而言，有几个方面需要注意。请咨询兽医获取个性化建议。",
   "ins_sum_attn_few": "总体而言，健康状况稳定，仅有少量建议。请咨询兽医获取个性化建议。",
   "ml_temp_excluded": "未使用体温：项圈测量的是毛发/皮肤温度，低于模型训练时使用的体内温度。",
-  "virtual_vet_no_credit": "虚拟兽医暂不可用：AI 服务账户的额度已用完。应用的其他功能仍可正常使用。"
+  "virtual_vet_no_credit": "虚拟兽医暂不可用：AI 服务账户的额度已用完。应用的其他功能仍可正常使用。",
+  "quick_actions": "快捷操作",
+  "qa_virtual_vet": "咨询虚拟兽医",
+  "qa_trends": "趋势",
+  "qa_journal": "日志",
+  "qa_vet_report": "兽医报告",
+  "qa_alerts": "提醒",
+  "qa_collar": "项圈",
+  "signed_out_unexpectedly": "您在 {time} 被登出（并非点击了退出登录）。请重新登录。"
 }

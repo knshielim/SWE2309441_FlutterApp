@@ -666,5 +666,13 @@
   "ins_sum_attn_many": "Secara keseluruhan, beberapa perkara perlu diberi perhatian. Berjumpa doktor haiwan untuk nasihat khusus.",
   "ins_sum_attn_few": "Secara keseluruhan, kesihatan kelihatan stabil dengan beberapa cadangan kecil. Berjumpa doktor haiwan untuk nasihat khusus.",
   "ml_temp_excluded": "Suhu tidak digunakan: kolar mengukur suhu bulu/kulit, yang lebih rendah daripada suhu badan yang digunakan untuk melatih model.",
-  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akaun perkhidmatan AI telah habis. Bahagian lain aplikasi masih berfungsi."
+  "virtual_vet_no_credit": "Virtual Vet tidak tersedia: kredit akaun perkhidmatan AI telah habis. Bahagian lain aplikasi masih berfungsi.",
+  "quick_actions": "Tindakan pantas",
+  "qa_virtual_vet": "Tanya Doktor Haiwan Maya",
+  "qa_trends": "Trend",
+  "qa_journal": "Jurnal",
+  "qa_vet_report": "Laporan doktor",
+  "qa_alerts": "Amaran",
+  "qa_collar": "Kolar",
+  "signed_out_unexpectedly": "Anda telah dilog keluar pada {time} tanpa menekan Log Keluar. Sila log masuk semula."
 }

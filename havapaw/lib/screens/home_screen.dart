@@ -26,6 +26,11 @@ import 'map_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'collar_connection_screen.dart';
+import 'ai_insights_screen.dart';
+import 'health_trends_screen.dart';
+import 'health_journal_screen.dart';
+import 'alert_history_screen.dart';
+import '../services/vet_report_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -217,6 +222,10 @@ class _HomeTabState extends State<_HomeTab> {
                         onNext: () => SelectedPetService.selectNext(petIds),
                       ),
                     ),
+                    const SizedBox(height: 16),
+
+                    // One-tap shortcuts to the features that are otherwise a few screens deep
+                    _QuickActions(pet: pet),
                     const SizedBox(height: 16),
 
                     // Map preview
@@ -621,6 +630,107 @@ class _HomeTabState extends State<_HomeTab> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ─── Quick actions ───────────────────────────────────────────────────────────
+
+class _QuickActions extends StatefulWidget {
+  final Pet pet;
+  const _QuickActions({required this.pet});
+
+  @override
+  State<_QuickActions> createState() => _QuickActionsState();
+}
+
+class _QuickActionsState extends State<_QuickActions> {
+  bool _makingReport = false;
+
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  Future<void> _vetReport() async {
+    setState(() => _makingReport = true);
+    try {
+      await VetReportService.share(widget.pet);
+    } catch (e) {
+      debugPrint('Vet report failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('vet_report_failed'.tr())));
+      }
+    } finally {
+      if (mounted) setState(() => _makingReport = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final petId = widget.pet.id ?? '';
+    final actions = <(IconData, String, VoidCallback?)>[
+      (Icons.chat_rounded, 'qa_virtual_vet'.tr(), () => _open(AIInsightsScreen(petId: petId, openVirtualVet: true))),
+      (Icons.show_chart_rounded, 'qa_trends'.tr(), () => _open(HealthTrendsScreen(petId: petId))),
+      (Icons.edit_note_rounded, 'qa_journal'.tr(),
+          () => _open(HealthJournalScreen(petId: petId, petName: widget.pet.name))),
+      (Icons.picture_as_pdf_rounded, 'qa_vet_report'.tr(), _makingReport ? null : _vetReport),
+      (Icons.notifications_active_rounded, 'qa_alerts'.tr(), () => _open(const AlertHistoryScreen())),
+      (Icons.bluetooth_rounded, 'qa_collar'.tr(), () => _open(const CollarConnectionScreen())),
+    ];
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('quick_actions'.tr(),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.95,
+            children: [
+              for (final (icon, label, onTap) in actions)
+                Semantics(
+                  button: true,
+                  label: label,
+                  child: Material(
+                    color: AppColors.lightTeal,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: petId.isEmpty ? null : onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            onTap == null && icon == Icons.picture_as_pdf_rounded
+                                ? const SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryTeal),
+                                  )
+                                : Icon(icon, color: AppColors.primaryTeal, size: 26),
+                            const SizedBox(height: 6),
+                            Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slateDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
