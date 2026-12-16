@@ -674,5 +674,6 @@
   "qa_vet_report": "Laporan dokter",
   "qa_alerts": "Peringatan",
   "qa_collar": "Kalung",
-  "signed_out_unexpectedly": "Anda keluar dari akun pada {time} tanpa menekan Keluar. Silakan masuk lagi."
+  "signed_out_unexpectedly": "Anda keluar dari akun pada {time} tanpa menekan Keluar. Silakan masuk lagi.",
+  "health_tools": "Alat kesehatan"
 }

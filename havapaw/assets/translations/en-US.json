@@ -663,5 +663,6 @@
   "qa_vet_report": "Vet report",
   "qa_alerts": "Alerts",
   "qa_collar": "Collar",
-  "signed_out_unexpectedly": "You were signed out at {time} without pressing Log out. Please sign in again."
+  "signed_out_unexpectedly": "You were signed out at {time} without pressing Log out. Please sign in again.",
+  "health_tools": "Health tools"
 }

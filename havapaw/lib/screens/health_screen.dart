@@ -9,6 +9,7 @@ import '../services/pet_service.dart';
 import '../services/medication_service.dart';
 import '../services/selected_pet_service.dart';
 import '../services/health_intelligence_service.dart';
+import '../widgets/collapsible_section.dart';
 import '../widgets/emergency_card.dart';
 import '../services/daily_summary_service.dart';
 import '../models/collar_data.dart';
@@ -357,8 +358,15 @@ class _HealthContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // View health trends button
+            // Trends, journal, vet report and AI insights (folds away)
             if (petId.isNotEmpty)
+              CollapsibleSection(
+                storageKey: 'health_tools',
+                icon: Icons.apps_rounded,
+                title: 'health_tools'.tr(),
+                child: Column(
+                  children: [
+            // View health trends button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -385,7 +393,6 @@ class _HealthContent extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Health journal button
-            if (petId.isNotEmpty)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -410,7 +417,6 @@ class _HealthContent extends StatelessWidget {
             const SizedBox(height: 12),
 
             // AI insights button
-            if (petId.isNotEmpty)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -434,7 +440,9 @@ class _HealthContent extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 16),
+                  ],
+                ),
+              ),
 
             // Emergency mode: lost or seriously unwell pet
             if (petId.isNotEmpty)
@@ -469,21 +477,18 @@ class _HealthContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Medications section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('medications'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
-                TextButton.icon(
-                  onPressed: petId.isEmpty ? null : onShowMedicationForm,
-                  icon: const Icon(Icons.add_rounded, size: 16, color: AppColors.primaryTeal),
-                  label: Text('add'.tr(), style: const TextStyle(color: AppColors.primaryTeal, fontSize: 13)),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (petId.isEmpty)
+            // Medications section (folds away)
+            CollapsibleSection(
+              storageKey: 'health_medications',
+              icon: Icons.medication_rounded,
+              title: 'medications'.tr(),
+              badge: TextButton.icon(
+                onPressed: petId.isEmpty ? null : onShowMedicationForm,
+                icon: const Icon(Icons.add_rounded, size: 16, color: AppColors.primaryTeal),
+                label: Text('add'.tr(), style: const TextStyle(color: AppColors.primaryTeal, fontSize: 13)),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: Size.zero),
+              ),
+              child: petId.isEmpty ?
               _InfoCard(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -501,7 +506,7 @@ class _HealthContent extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            :
               StreamBuilder<QuerySnapshot>(
                 stream: MedicationService.getMedicationsForPetStream(petId),
                 builder: (context, snapshot) {
@@ -574,7 +579,7 @@ class _HealthContent extends StatelessWidget {
                   );
                 },
               ),
-            const SizedBox(height: 20),
+            ),
           ],
         );
       },

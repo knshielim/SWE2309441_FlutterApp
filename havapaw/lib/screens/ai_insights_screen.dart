@@ -9,6 +9,7 @@ import '../services/ai_health_insights_service.dart';
 import '../services/pet_service.dart';
 import '../services/ml_health_classifier_service.dart';
 import '../services/virtual_vet_service.dart';
+import '../widgets/collapsible_section.dart';
 import '../services/baseline_calibration_service.dart';
 import '../models/collar_data.dart';
 import '../models/pet.dart';
@@ -18,7 +19,11 @@ class AIInsightsScreen extends StatefulWidget {
   // Opened from the Home shortcut: scroll straight to the Virtual Vet question box
   final bool openVirtualVet;
 
-  const AIInsightsScreen({super.key, required this.petId, this.openVirtualVet = false});
+  const AIInsightsScreen({
+    super.key,
+    required this.petId,
+    this.openVirtualVet = false,
+  });
 
   @override
   State<AIInsightsScreen> createState() => _AIInsightsScreenState();
@@ -46,7 +51,11 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = _virtualVetKey.currentContext;
         if (ctx != null) {
-          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 400), alignment: 0.05);
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 400),
+            alignment: 0.05,
+          );
         }
       });
     });
@@ -61,7 +70,10 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
     // Each step is separate, so one failure does not hide the rest of the page
     try {
       final pet = await PetService.getPetById(widget.petId);
-      final recentData = await CollarDataService.getCollarDataForPet(widget.petId, limit: 50).first;
+      final recentData = await CollarDataService.getCollarDataForPet(
+        widget.petId,
+        limit: 50,
+      ).first;
       List<DailySummary> summaries = const [];
       try {
         summaries = await DailySummaryService.streamForPet(widget.petId).first;
@@ -80,7 +92,12 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
       List<HealthInsight> insights = const [];
       String summary = '';
       try {
-        insights = await AIHealthInsightsService.generateHealthInsights(pet, recentData, recentData, summaries: summaries);
+        insights = await AIHealthInsightsService.generateHealthInsights(
+          pet,
+          recentData,
+          recentData,
+          summaries: summaries,
+        );
         summary = AIHealthInsightsService.generateHealthSummary(pet, insights);
       } catch (e) {
         debugPrint('Insights failed: $e');
@@ -88,7 +105,12 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
 
       MLClassificationResult? mlResult;
       try {
-        mlResult = await MLHealthClassifierService.classify(recentData.first, pet, recentData, summaries: summaries);
+        mlResult = await MLHealthClassifierService.classify(
+          recentData.first,
+          pet,
+          recentData,
+          summaries: summaries,
+        );
       } catch (e) {
         debugPrint('ML classification failed: $e');
       }
@@ -101,7 +123,10 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
         _historicalData = recentData;
         _summaries = summaries;
         _mlResult = mlResult;
-        _calibration = BaselineCalibrationService.calibrateFromSummaries(pet, summaries);
+        _calibration = BaselineCalibrationService.calibrateFromSummaries(
+          pet,
+          summaries,
+        );
         _hasData = true;
       });
     } catch (e) {
@@ -130,7 +155,11 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: IconButton(
-              icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 20),
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
               onPressed: _loadInsights,
               tooltip: 'refresh'.tr(),
             ),
@@ -153,10 +182,10 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
               ),
             )
           : _loadError != null
-              ? _LoadErrorCard(message: _loadError!, onRetry: _loadInsights)
-              : !_hasData
-              ? _ConnectCollarPrompt(petName: _pet?.name ?? 'your pet')
-              : SingleChildScrollView(
+          ? _LoadErrorCard(message: _loadError!, onRetry: _loadInsights)
+          : !_hasData
+          ? _ConnectCollarPrompt(petName: _pet?.name ?? 'your pet')
+          : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +216,11 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                             color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 24),
+                          child: const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -228,140 +261,129 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                     const SizedBox(height: 24),
                   ],
 
-                  // Health summary card
-                  if (_healthSummary.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightTeal,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.description_rounded, color: AppColors.primaryTeal, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'health_summary'.tr(),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slateDark),
-                        ),
-                      ],
+                  // Virtual Vet first: it is what owners come here for most
+                  CollapsibleSection(
+                    key: _virtualVetKey,
+                    storageKey: 'ai_virtual_vet',
+                    forceOpen: widget.openVirtualVet,
+                    icon: Icons.chat_rounded,
+                    title: 'ask_ai'.tr(),
+                    child: _AIQueryCard(
+                      pet: _pet,
+                      insights: _insights,
+                      latestReading: _latestReading,
+                      historicalData: _historicalData,
+                      summaries: _summaries,
                     ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.divider),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        _healthSummary,
-                        style: const TextStyle(fontSize: 14, color: AppColors.slateDark, height: 1.6),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                  ],
-
-                  // Insights section header
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightTeal,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.lightbulb_rounded, color: AppColors.primaryTeal, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'detailed_insights'.tr(),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slateDark),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightTeal,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '${_insights.length}',
-                          style: const TextStyle(color: AppColors.primaryTeal, fontWeight: FontWeight.w700, fontSize: 14),
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 16),
 
-                  if (_insights.isEmpty)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(60),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(24),
-                              decoration: BoxDecoration(
-                                color: AppColors.lightTeal.withValues(alpha: 0.5),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.insights_rounded, size: 64, color: AppColors.primaryTeal.withValues(alpha: 0.5)),
-                            ),
-                            const SizedBox(height: 20),
-                            Text(
-                              'no_insights_available'.tr(),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.slateDark),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'need_more_data'.tr(),
-                              style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
-                              textAlign: TextAlign.center,
+                  // Health summary card
+                  if (_healthSummary.isNotEmpty)
+                    CollapsibleSection(
+                      storageKey: 'ai_health_summary',
+                      icon: Icons.description_rounded,
+                      title: 'health_summary'.tr(),
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardWhite,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.divider),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
                             ),
                           ],
                         ),
-                      ),
-                    )
-                  else
-                    ..._insights.map((insight) => _InsightCard(insight: insight)),
-
-                  const SizedBox(height: 28),
-
-                  // Natural language query section
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightTeal,
-                          borderRadius: BorderRadius.circular(10),
+                        child: Text(
+                          _healthSummary,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.slateDark,
+                            height: 1.6,
+                          ),
                         ),
-                        child: const Icon(Icons.chat_rounded, color: AppColors.primaryTeal, size: 20),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'ask_ai'.tr(),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slateDark),
+                    ),
+
+                  // Detailed insights (closed by default; the summary already lists the main points)
+                  CollapsibleSection(
+                    storageKey: 'ai_detailed_insights',
+                    icon: Icons.lightbulb_rounded,
+                    title: 'detailed_insights'.tr(),
+                    initiallyExpanded: false,
+                    badge: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _AIQueryCard(
-                    key: _virtualVetKey,
-                    pet: _pet,
-                    insights: _insights,
-                    latestReading: _latestReading,
-                    historicalData: _historicalData,
-                    summaries: _summaries,
+                      decoration: BoxDecoration(
+                        color: AppColors.lightTeal,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${_insights.length}',
+                        style: const TextStyle(
+                          color: AppColors.primaryTeal,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        if (_insights.isEmpty)
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(60),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(24),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.lightTeal.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.insights_rounded,
+                                      size: 64,
+                                      color: AppColors.primaryTeal.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    'no_insights_available'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.slateDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'need_more_data'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: AppColors.textGrey,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          ..._insights.map(
+                            (insight) => _InsightCard(insight: insight),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -375,18 +397,41 @@ class _MLPredictionCard extends StatelessWidget {
   final String petName;
   final CalibratedBaseline? calibration;
 
-  const _MLPredictionCard({required this.result, required this.petName, this.calibration});
+  const _MLPredictionCard({
+    required this.result,
+    required this.petName,
+    this.calibration,
+  });
 
-  (Color, IconData, String) _stateStyle(BuildContext context, PetActivityState state) {
+  (Color, IconData, String) _stateStyle(
+    BuildContext context,
+    PetActivityState state,
+  ) {
     switch (state) {
       case PetActivityState.resting:
-        return (AppColors.primaryTeal, Icons.bedtime_rounded, 'state_resting'.tr());
+        return (
+          AppColors.primaryTeal,
+          Icons.bedtime_rounded,
+          'state_resting'.tr(),
+        );
       case PetActivityState.active:
-        return (const Color(0xFF10B981), Icons.directions_run_rounded, 'state_active'.tr());
+        return (
+          const Color(0xFF10B981),
+          Icons.directions_run_rounded,
+          'state_active'.tr(),
+        );
       case PetActivityState.stressed:
-        return (AppColors.amber, Icons.psychology_rounded, 'state_stressed'.tr());
+        return (
+          AppColors.amber,
+          Icons.psychology_rounded,
+          'state_stressed'.tr(),
+        );
       case PetActivityState.anomaly:
-        return (AppColors.alertRed, Icons.warning_amber_rounded, 'state_anomaly'.tr());
+        return (
+          AppColors.alertRed,
+          Icons.warning_amber_rounded,
+          'state_anomaly'.tr(),
+        );
     }
   }
 
@@ -401,7 +446,11 @@ class _MLPredictionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.25)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -411,7 +460,10 @@ class _MLPredictionCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(icon, color: color, size: 22),
               ),
               const SizedBox(width: 14),
@@ -419,18 +471,43 @@ class _MLPredictionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('ml_model_prediction'.tr(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.textGrey, fontWeight: FontWeight.w600)),
+                    Text(
+                      'ml_model_prediction'.tr(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: color)),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-                child: Text('${(result.confidence * 100).toStringAsFixed(0)}%',
-                    style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${(result.confidence * 100).toStringAsFixed(0)}%',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ],
           ),
@@ -442,7 +519,16 @@ class _MLPredictionCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  SizedBox(width: 74, child: Text(stateLabel, style: const TextStyle(fontSize: 12, color: AppColors.textGrey))),
+                  SizedBox(
+                    width: 74,
+                    child: Text(
+                      stateLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(6),
@@ -457,8 +543,14 @@ class _MLPredictionCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 36,
-                    child: Text('${(prob * 100).toStringAsFixed(0)}%',
-                        textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                    child: Text(
+                      '${(prob * 100).toStringAsFixed(0)}%',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -469,11 +561,20 @@ class _MLPredictionCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.thermostat_rounded, size: 15, color: AppColors.textGrey),
+                const Icon(
+                  Icons.thermostat_rounded,
+                  size: 15,
+                  color: AppColors.textGrey,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('ml_temp_excluded'.tr(),
-                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                  child: Text(
+                    'ml_temp_excluded'.tr(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -486,7 +587,9 @@ class _MLPredictionCard extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  calibration!.maturity >= 1.0 ? Icons.verified_rounded : Icons.hourglass_bottom_rounded,
+                  calibration!.maturity >= 1.0
+                      ? Icons.verified_rounded
+                      : Icons.hourglass_bottom_rounded,
                   size: 15,
                   color: AppColors.textGrey,
                 ),
@@ -496,12 +599,19 @@ class _MLPredictionCard extends StatelessWidget {
                     calibration!.usedFallback
                         ? 'baseline_calibrating_new'.tr()
                         : calibration!.maturity >= 1.0
-                            ? 'baseline_fully_personalized'.tr()
-                            : 'baseline_calibrating_progress'.tr(namedArgs: {
-                                'days': calibration!.daysOfData.toString(),
-                                'total': BaselineCalibrationService.calibrationWindowDays.toString(),
-                              }),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                        ? 'baseline_fully_personalized'.tr()
+                        : 'baseline_calibrating_progress'.tr(
+                            namedArgs: {
+                              'days': calibration!.daysOfData.toString(),
+                              'total': BaselineCalibrationService
+                                  .calibrationWindowDays
+                                  .toString(),
+                            },
+                          ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                    ),
                   ),
                 ),
               ],
@@ -606,7 +716,10 @@ class _InsightCard extends StatelessWidget {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: categoryColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
@@ -622,7 +735,10 @@ class _InsightCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.lightTeal,
                               borderRadius: BorderRadius.circular(8),
@@ -630,7 +746,11 @@ class _InsightCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.bar_chart_rounded, size: 12, color: AppColors.primaryTeal),
+                                Icon(
+                                  Icons.bar_chart_rounded,
+                                  size: 12,
+                                  color: AppColors.primaryTeal,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
                                   '${(insight.confidence * 100).toStringAsFixed(0)}%',
@@ -656,7 +776,11 @@ class _InsightCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               insight.description,
-              style: const TextStyle(fontSize: 14, color: AppColors.slateDark, height: 1.5),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.slateDark,
+                height: 1.5,
+              ),
             ),
           ),
           // Recommendations
@@ -675,11 +799,19 @@ class _InsightCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.check_circle_rounded, size: 16, color: AppColors.primaryTeal),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: AppColors.primaryTeal,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'recommendations'.tr(),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slateDark),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.slateDark,
+                        ),
                       ),
                     ],
                   ),
@@ -688,7 +820,10 @@ class _InsightCard extends StatelessWidget {
                     final index = entry.key;
                     final rec = entry.value;
                     return Padding(
-                      padding: EdgeInsets.only(left: 24, top: index > 0 ? 8 : 0),
+                      padding: EdgeInsets.only(
+                        left: 24,
+                        top: index > 0 ? 8 : 0,
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -705,7 +840,11 @@ class _InsightCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               rec,
-                              style: const TextStyle(fontSize: 13, color: AppColors.slateDark, height: 1.4),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.slateDark,
+                                height: 1.4,
+                              ),
                             ),
                           ),
                         ],
@@ -730,7 +869,6 @@ class _AIQueryCard extends StatefulWidget {
   final List<DailySummary> summaries;
 
   const _AIQueryCard({
-    super.key,
     required this.pet,
     required this.insights,
     required this.latestReading,
@@ -777,11 +915,16 @@ class _AIQueryCardState extends State<_AIQueryCard> {
       });
     } catch (e) {
       // Show the server's reason so problems (e.g. AI key or quota) can be fixed
-      final detail = e is FirebaseFunctionsException ? '${e.code}: ${e.message ?? ''}' : e.toString();
+      final detail = e is FirebaseFunctionsException
+          ? '${e.code}: ${e.message ?? ''}'
+          : e.toString();
       debugPrint('Virtual Vet failed: $detail');
-      final outOfCredit = e is FirebaseFunctionsException && e.code == 'resource-exhausted';
+      final outOfCredit =
+          e is FirebaseFunctionsException && e.code == 'resource-exhausted';
       setState(() {
-        _error = outOfCredit ? 'virtual_vet_no_credit'.tr() : '${'virtual_vet_unavailable'.tr()}\n($detail)';
+        _error = outOfCredit
+            ? 'virtual_vet_no_credit'.tr()
+            : '${'virtual_vet_unavailable'.tr()}\n($detail)';
         _isProcessing = false;
       });
     }
@@ -818,13 +961,21 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                         color: AppColors.lightTeal,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.chat_rounded, color: AppColors.primaryTeal, size: 18),
+                      child: const Icon(
+                        Icons.chat_rounded,
+                        color: AppColors.primaryTeal,
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'ask_about_pet_health'.tr(),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slateDark),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.slateDark,
+                        ),
                       ),
                     ),
                   ],
@@ -847,14 +998,20 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primaryTeal, width: 2),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryTeal,
+                        width: 2,
+                      ),
                     ),
                     suffixIcon: IconButton(
                       icon: _isProcessing
                           ? SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryTeal),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primaryTeal,
+                              ),
                             )
                           : Container(
                               padding: const EdgeInsets.all(8),
@@ -862,7 +1019,11 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                                 color: AppColors.primaryTeal,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                              child: const Icon(
+                                Icons.send_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
                             ),
                       onPressed: _isProcessing ? null : _submitQuery,
                     ),
@@ -878,12 +1039,19 @@ class _AIQueryCardState extends State<_AIQueryCard> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded, color: AppColors.alertRed, size: 18),
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: AppColors.alertRed,
+                    size: 18,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       _error!,
-                      style: const TextStyle(fontSize: 13, color: AppColors.alertRed),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.alertRed,
+                      ),
                     ),
                   ),
                 ],
@@ -902,7 +1070,11 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                       color: AppColors.lightTeal,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.auto_awesome_rounded, color: AppColors.primaryTeal, size: 18),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: AppColors.primaryTeal,
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -911,18 +1083,30 @@ class _AIQueryCardState extends State<_AIQueryCard> {
                       children: [
                         Text(
                           _response,
-                          style: const TextStyle(fontSize: 14, color: AppColors.slateDark, height: 1.5),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.slateDark,
+                            height: 1.5,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textGrey),
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 14,
+                              color: AppColors.textGrey,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 'vet_disclaimer'.tr(),
-                                style: const TextStyle(fontSize: 11, color: AppColors.textGrey, height: 1.4),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textGrey,
+                                  height: 1.4,
+                                ),
                               ),
                             ),
                           ],
@@ -974,7 +1158,11 @@ class _ConnectCollarPrompt extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.bluetooth_rounded, size: 48, color: Colors.white),
+              child: const Icon(
+                Icons.bluetooth_rounded,
+                size: 48,
+                color: Colors.white,
+              ),
             ),
             const SizedBox(height: 20),
             Text(
@@ -988,7 +1176,9 @@ class _ConnectCollarPrompt extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'waiting_for_collar_data_desc'.tr(namedArgs: {'petName': petName}),
+              'waiting_for_collar_data_desc'.tr(
+                namedArgs: {'petName': petName},
+              ),
               style: TextStyle(
                 fontSize: 14,
                 color: Colors.white.withValues(alpha: 0.9),
@@ -1004,7 +1194,11 @@ class _ConnectCollarPrompt extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_rounded, size: 20, color: Colors.white.withValues(alpha: 0.9)),
+                  Icon(
+                    Icons.info_rounded,
+                    size: 20,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1039,18 +1233,35 @@ class _LoadErrorCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, size: 48, color: AppColors.alertRed.withValues(alpha: 0.7)),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 48,
+              color: AppColors.alertRed.withValues(alpha: 0.7),
+            ),
             const SizedBox(height: 12),
-            Text('error_loading_data'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+            Text(
+              'error_loading_data'.tr(),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateDark,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+            ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
               label: Text('refresh'.tr()),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryTeal, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryTeal,
+                foregroundColor: Colors.white,
+              ),
             ),
           ],
         ),
