@@ -681,5 +681,10 @@
   "tool_report_sub": "可分享给兽医的 PDF 摘要",
   "tool_ai_sub": "模型结果和虚拟兽医",
   "no_alerts_now": "目前没有警报。",
-  "no_alerts_offline": "项圈离线或未佩戴时，警报暂停。"
+  "no_alerts_offline": "项圈离线或未佩戴时，警报暂停。",
+  "emergency_short": "用于 {name} 走失或病重时。",
+  "emergency_short_active": "把 {name} 的最后位置分享给能帮忙的人。",
+  "emergency_turn_on": "开启",
+  "emergency_turn_off": "关闭",
+  "share": "分享"
 }

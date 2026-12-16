@@ -681,5 +681,10 @@
   "tool_report_sub": "Ringkasan PDF untuk dibagikan ke dokter hewan",
   "tool_ai_sub": "Hasil model dan Dokter Hewan Virtual",
   "no_alerts_now": "Tidak ada peringatan saat ini.",
-  "no_alerts_offline": "Peringatan dijeda saat kalung offline atau tidak dipakai."
+  "no_alerts_offline": "Peringatan dijeda saat kalung offline atau tidak dipakai.",
+  "emergency_short": "Untuk saat {name} hilang atau sakit parah.",
+  "emergency_short_active": "Bagikan lokasi terakhir {name} kepada orang yang bisa membantu.",
+  "emergency_turn_on": "Aktifkan",
+  "emergency_turn_off": "Matikan",
+  "share": "Bagikan"
 }

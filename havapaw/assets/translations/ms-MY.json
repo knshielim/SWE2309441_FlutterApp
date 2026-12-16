@@ -681,5 +681,10 @@
   "tool_report_sub": "Ringkasan PDF untuk dikongsi dengan doktor haiwan",
   "tool_ai_sub": "Keputusan model dan Doktor Haiwan Maya",
   "no_alerts_now": "Tiada amaran buat masa ini.",
-  "no_alerts_offline": "Amaran dijeda semasa kolar di luar talian atau tidak dipakai."
+  "no_alerts_offline": "Amaran dijeda semasa kolar di luar talian atau tidak dipakai.",
+  "emergency_short": "Untuk apabila {name} hilang atau sakit teruk.",
+  "emergency_short_active": "Kongsi lokasi terakhir {name} dengan orang yang boleh membantu.",
+  "emergency_turn_on": "Hidupkan",
+  "emergency_turn_off": "Matikan",
+  "share": "Kongsi"
 }

@@ -168,120 +168,213 @@ class _EmergencyCardState extends State<EmergencyCard> {
       stream: EmergencyModeService.getEmergencyStatus(widget.petId),
       builder: (context, snapshot) {
         final active = (snapshot.data?['emergencyMode'] ?? false) == true;
-        final fg = active ? Colors.white : AppColors.slateDark;
-        final sub = active ? Colors.white.withValues(alpha: 0.9) : AppColors.textGrey;
-
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: active
-                ? const LinearGradient(
-                    colors: [AppColors.alertRed, Color(0xFFDC2626)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: active ? null : AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: active ? AppColors.alertRed : AppColors.divider, width: 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: active ? Colors.white.withValues(alpha: 0.2) : AppColors.alertRed.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(Icons.emergency_rounded, color: active ? Colors.white : AppColors.alertRed, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text('emergency_mode'.tr(),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: fg)),
-                  ),
-                  if (active)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                      child: Text('active'.tr(),
-                          style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w700)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                (active ? 'emergency_active_desc' : 'emergency_explain').tr(namedArgs: {'name': widget.pet.name}),
-                style: TextStyle(fontSize: 13, height: 1.35, color: sub),
-              ),
-              const SizedBox(height: 12),
-              // Last known GPS position
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(_location != null ? Icons.location_on_rounded : Icons.location_off_rounded, size: 18, color: sub),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _loadingLocation
-                        ? Text('emergency_checking_gps'.tr(), style: TextStyle(fontSize: 12, color: sub))
-                        : Text(
-                            _location != null
-                                ? '${'emergency_last_gps'.tr()}: ${_timeLabel(_location!.time)}'
-                                : 'emergency_no_gps_short'.tr(),
-                            style: TextStyle(fontSize: 12, color: sub),
-                          ),
-                  ),
-                  InkWell(
-                    onTap: _loadingLocation ? null : _loadLocation,
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: Icon(Icons.refresh_rounded, size: 18, color: sub),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _busy ? null : () => _toggle(active),
-                      icon: Icon(active ? Icons.check_circle_rounded : Icons.emergency_rounded, size: 18),
-                      label: Text(active ? 'deactivate'.tr() : 'activate'.tr(), style: const TextStyle(fontSize: 13)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: active ? Colors.white : AppColors.alertRed,
-                        foregroundColor: active ? AppColors.alertRed : Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _loadingLocation ? null : _share,
-                      icon: const Icon(Icons.share_location_rounded, size: 18),
-                      label: Text('share_location'.tr(), style: const TextStyle(fontSize: 13)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: active ? Colors.white.withValues(alpha: 0.2) : AppColors.primaryTeal,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        return EmergencyCardView(
+          petName: widget.pet.name,
+          active: active,
+          busy: _busy,
+          loadingLocation: _loadingLocation,
+          locationLabel: _location != null ? _timeLabel(_location!.time) : null,
+          onToggle: () => _toggle(active),
+          onShare: _share,
+          onRefresh: _loadLocation,
         );
       },
+    );
+  }
+}
+
+/// How the emergency card looks. Kept apart from the data so it can be previewed and tested.
+class EmergencyCardView extends StatelessWidget {
+  final String petName;
+  final bool active;
+  final bool busy;
+  final bool loadingLocation;
+  final String? locationLabel; // null when there is no GPS position yet
+  final VoidCallback onToggle;
+  final VoidCallback onShare;
+  final VoidCallback onRefresh;
+
+  const EmergencyCardView({
+    super.key,
+    required this.petName,
+    required this.active,
+    required this.busy,
+    required this.loadingLocation,
+    required this.locationLabel,
+    required this.onToggle,
+    required this.onShare,
+    required this.onRefresh,
+  });
+
+  static const _red = AppColors.alertRed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFFFEF2F2) : AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: active ? _red.withValues(alpha: 0.45) : AppColors.divider,
+          width: active ? 1.5 : 1,
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: active ? _red : _red.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.emergency_rounded, color: active ? Colors.white : _red, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'emergency_mode'.tr(),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark),
+                          ),
+                        ),
+                        if (active) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(20)),
+                            child: Text(
+                              'active'.tr().toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                letterSpacing: 0.5,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      (active ? 'emergency_short_active' : 'emergency_short').tr(namedArgs: {'name': petName}),
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.textGrey, height: 1.3),
+                    ),
+                  ],
+                ),
+              ),
+              if (!active) ...[
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: busy ? null : onToggle,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _red,
+                    side: BorderSide(color: _red.withValues(alpha: 0.6)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    minimumSize: Size.zero,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                  child: busy
+                      ? const SizedBox(
+                          width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _red))
+                      : Text('emergency_turn_on'.tr(),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Last known GPS position
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
+            decoration: BoxDecoration(
+              color: active ? Colors.white : AppColors.background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  locationLabel != null ? Icons.location_on_rounded : Icons.location_off_rounded,
+                  size: 18,
+                  color: locationLabel != null ? AppColors.primaryTeal : AppColors.textGrey,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    loadingLocation
+                        ? 'emergency_checking_gps'.tr()
+                        : locationLabel != null
+                            ? '${'emergency_last_gps'.tr()}: $locationLabel'
+                            : 'emergency_no_gps_short'.tr(),
+                    style: const TextStyle(fontSize: 12, color: AppColors.slateDark),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'refresh'.tr(),
+                  onPressed: loadingLocation ? null : onRefresh,
+                  icon: const Icon(Icons.refresh_rounded, size: 18, color: AppColors.textGrey),
+                  visualDensity: VisualDensity.compact,
+                ),
+                if (!active)
+                  TextButton(
+                    onPressed: loadingLocation ? null : onShare,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primaryTeal,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    child: Text('share'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  ),
+              ],
+            ),
+          ),
+          if (active) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: loadingLocation ? null : onShare,
+                    icon: const Icon(Icons.share_location_rounded, size: 18),
+                    label: Text('share_location'.tr(), style: const TextStyle(fontSize: 13.5)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _red,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton(
+                  onPressed: busy ? null : onToggle,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.slateDark,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: AppColors.divider),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: busy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text('emergency_turn_off'.tr(), style: const TextStyle(fontSize: 13.5)),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

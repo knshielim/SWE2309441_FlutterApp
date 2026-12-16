@@ -670,5 +670,10 @@
   "tool_report_sub": "A PDF summary to share with your vet",
   "tool_ai_sub": "Model results and the Virtual Vet",
   "no_alerts_now": "No alerts right now.",
-  "no_alerts_offline": "Alerts are paused while the collar is offline or not being worn."
+  "no_alerts_offline": "Alerts are paused while the collar is offline or not being worn.",
+  "emergency_short": "For when {name} is lost or seriously unwell.",
+  "emergency_short_active": "Share {name}'s last location with people who can help.",
+  "emergency_turn_on": "Turn on",
+  "emergency_turn_off": "Turn off",
+  "share": "Share"
 }
