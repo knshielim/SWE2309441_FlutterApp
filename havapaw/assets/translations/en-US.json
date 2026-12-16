@@ -668,5 +668,7 @@
   "tool_trends_sub": "7 and 30 day charts",
   "tool_journal_sub": "Notes, symptoms and vet visits",
   "tool_report_sub": "A PDF summary to share with your vet",
-  "tool_ai_sub": "Model results and the Virtual Vet"
+  "tool_ai_sub": "Model results and the Virtual Vet",
+  "no_alerts_now": "No alerts right now.",
+  "no_alerts_offline": "Alerts are paused while the collar is offline or not being worn."
 }

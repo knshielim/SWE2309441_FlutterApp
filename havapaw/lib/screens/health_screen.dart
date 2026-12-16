@@ -270,6 +270,57 @@ class _HealthContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
+            // Vital signs and weight
+            SectionHeader(icon: Icons.monitor_heart_rounded, title: 'vital_signs'.tr()),
+            Row(
+              children: [
+                Expanded(
+                  child: _VitalCard(
+                    icon: Icons.favorite_rounded,
+                    label: 'heart_rate'.tr(),
+                    value: collarData.heartRate?.toString() ?? '--',
+                    unit: 'bpm'.tr(),
+                    color: AppColors.alertRed,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _VitalCard(
+                    icon: Icons.thermostat_rounded,
+                    label: 'temperature'.tr(),
+                    value: collarData.temperature?.toStringAsFixed(1) ?? '--',
+                    unit: 'celsius'.tr(),
+                    color: AppColors.amber,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _VitalCard(
+                    icon: Icons.directions_run_rounded,
+                    label: 'activity'.tr(),
+                    value: collarData.steps?.toString() ?? '--',
+                    unit: 'steps'.tr(),
+                    color: AppColors.primaryTeal,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _VitalCard(
+                    icon: Icons.monitor_weight_rounded,
+                    label: 'weight'.tr(),
+                    value: pet.weight.toStringAsFixed(1),
+                    unit: 'kg',
+                    color: const Color(0xFF6366F1),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
             // Collar off the pet: readings are room air, so no alerts or check-ins
             if (CollarWear.isOffBody(collarData) && !CollarStatusBar.isStale(collarData))
               OffBodyBanner(petName: pet.name, temperature: collarData.temperature!),
@@ -299,24 +350,24 @@ class _HealthContent extends StatelessWidget {
                   children: [
                     if (spike != null)
                       SpikeCheckInCard(reading: collarData, petId: petId, petName: pet.name, reason: spike),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('health_alerts'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+                    SectionHeader(
+                      icon: Icons.notifications_rounded,
+                      title: 'health_alerts'.tr(),
+                      trailing: TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AlertHistoryScreen()),
                         ),
-                        TextButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const AlertHistoryScreen()),
-                          ),
-                          icon: const Icon(Icons.history_rounded, size: 18, color: AppColors.primaryTeal),
-                          label: Text('alert_history'.tr(), style: const TextStyle(color: AppColors.primaryTeal)),
-                        ),
-                      ],
+                        icon: const Icon(Icons.history_rounded, size: 16, color: AppColors.primaryTeal),
+                        label: Text('alert_history'.tr(), style: const TextStyle(color: AppColors.primaryTeal, fontSize: 13)),
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: Size.zero),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    ...alerts.map((alert) => _HealthAlertCard(alert: alert)),
-                    const SizedBox(height: 16),
+                    if (alerts.isEmpty)
+                      _NoAlertsRow(offline: offBody)
+                    else
+                      ...alerts.map((alert) => _HealthAlertCard(alert: alert)),
+                    const SizedBox(height: 12),
                     if (!offBody)
                       WhyStatusCard(reading: collarData, pet: pet, summaries: summarySnapshot.data ?? const []),
                   ],
@@ -326,38 +377,6 @@ class _HealthContent extends StatelessWidget {
 
             ActivityGoalCard(pet: pet),
             HeatRiskCard(pet: pet, latitude: collarData.latitude, longitude: collarData.longitude),
-
-            // Vital signs
-            Text('vital_signs'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _VitalCard(
-                  icon: Icons.favorite_rounded,
-                  label: 'heart_rate'.tr(),
-                  value: collarData.heartRate?.toString() ?? '--',
-                  unit: 'bpm'.tr(),
-                  color: AppColors.alertRed,
-                ),
-                const SizedBox(width: 12),
-                _VitalCard(
-                  icon: Icons.thermostat_rounded,
-                  label: 'temperature'.tr(),
-                  value: collarData.temperature?.toStringAsFixed(1) ?? '--',
-                  unit: 'celsius'.tr(),
-                  color: AppColors.amber,
-                ),
-                const SizedBox(width: 12),
-                _VitalCard(
-                  icon: Icons.directions_run_rounded,
-                  label: 'activity'.tr(),
-                  value: collarData.steps?.toString() ?? '--',
-                  unit: 'steps'.tr(),
-                  color: AppColors.primaryTeal,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
 
             // Trends, journal, vet report and AI insights (folds away)
             if (petId.isNotEmpty)
@@ -371,34 +390,6 @@ class _HealthContent extends StatelessWidget {
             // Emergency mode: lost or seriously unwell pet
             if (petId.isNotEmpty)
               EmergencyCard(petId: petId, pet: pet, latestReading: collarData),
-            const SizedBox(height: 16),
-
-            // Weight card
-            _InfoCard(
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightTeal,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.monitor_weight_rounded, color: AppColors.primaryTeal, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('weight'.tr(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.slateDark)),
-                        Text('from_pet_profile'.tr(), style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
-                      ],
-                    ),
-                  ),
-                  Text('${pet.weight.toStringAsFixed(1)} kg', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primaryTeal)),
-                ],
-              ),
-            ),
             const SizedBox(height: 16),
 
             // Medications section (folds away)
@@ -732,25 +723,79 @@ class _VitalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
+    return Semantics(
+      label: '$label $value $unit',
+      excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.divider),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 8),
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
-            Text(unit, style: TextStyle(fontSize: 11, color: color.withValues(alpha: 0.7))),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icon, color: color, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(
+                          text: value,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.slateDark)),
+                      TextSpan(
+                          text: ' $unit',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textGrey)),
+                    ])),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NoAlertsRow extends StatelessWidget {
+  final bool offline;
+  const _NoAlertsRow({this.offline = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        children: [
+          Icon(offline ? Icons.notifications_paused_rounded : Icons.check_circle_rounded,
+              color: offline ? AppColors.textGrey : AppColors.primaryTeal, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text((offline ? 'no_alerts_offline' : 'no_alerts_now').tr(),
+                style: const TextStyle(fontSize: 13, color: AppColors.slateDark)),
+          ),
+        ],
       ),
     );
   }
@@ -790,70 +835,82 @@ class _MedicationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final active = medication.isActive;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.divider),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.medication_rounded, color: medication.isActive ? AppColors.primaryTeal : AppColors.textGrey, size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                    medication.name,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: medication.isActive ? AppColors.slateDark : AppColors.textGrey,
-                    ),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: active ? AppColors.lightTeal : AppColors.background,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.medication_rounded, color: active ? AppColors.primaryTeal : AppColors.textGrey, size: 19),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  medication.name,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: active ? AppColors.slateDark : AppColors.textGrey,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text('${medication.dosage} · ${medication.frequency}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                if (medication.notes != null && medication.notes!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(medication.notes!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
                 ],
+              ],
+            ),
+          ),
+          Switch(
+            value: active,
+            onChanged: (_) => onToggle(),
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.primaryTeal,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded, color: AppColors.textGrey, size: 20),
+            onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'edit',
+                child: Row(children: [
+                  const Icon(Icons.edit_rounded, size: 18, color: AppColors.slateDark),
+                  const SizedBox(width: 10),
+                  Text('edit'.tr()),
+                ]),
               ),
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: onToggle,
-                    icon: Icon(
-                      medication.isActive ? Icons.toggle_on_rounded : Icons.toggle_off_rounded,
-                      color: medication.isActive ? AppColors.primaryTeal : AppColors.textGrey,
-                      size: 36,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_rounded, color: AppColors.textGrey, size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_rounded, color: AppColors.alertRed, size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+              PopupMenuItem(
+                value: 'delete',
+                child: Row(children: [
+                  const Icon(Icons.delete_rounded, size: 18, color: AppColors.alertRed),
+                  const SizedBox(width: 10),
+                  Text('delete'.tr(), style: const TextStyle(color: AppColors.alertRed)),
+                ]),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text('${medication.dosage} · ${medication.frequency}', style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
-          if (medication.notes != null && medication.notes!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(medication.notes!, style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
-          ],
         ],
       ),
     );

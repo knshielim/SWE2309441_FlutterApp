@@ -679,5 +679,7 @@
   "tool_trends_sub": "Grafik 7 dan 30 hari",
   "tool_journal_sub": "Catatan, gejala dan kunjungan dokter hewan",
   "tool_report_sub": "Ringkasan PDF untuk dibagikan ke dokter hewan",
-  "tool_ai_sub": "Hasil model dan Dokter Hewan Virtual"
+  "tool_ai_sub": "Hasil model dan Dokter Hewan Virtual",
+  "no_alerts_now": "Tidak ada peringatan saat ini.",
+  "no_alerts_offline": "Peringatan dijeda saat kalung offline atau tidak dipakai."
 }

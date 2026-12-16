@@ -679,5 +679,7 @@
   "tool_trends_sub": "Carta 7 dan 30 hari",
   "tool_journal_sub": "Nota, simptom dan lawatan doktor haiwan",
   "tool_report_sub": "Ringkasan PDF untuk dikongsi dengan doktor haiwan",
-  "tool_ai_sub": "Keputusan model dan Doktor Haiwan Maya"
+  "tool_ai_sub": "Keputusan model dan Doktor Haiwan Maya",
+  "no_alerts_now": "Tiada amaran buat masa ini.",
+  "no_alerts_offline": "Amaran dijeda semasa kolar di luar talian atau tidak dipakai."
 }

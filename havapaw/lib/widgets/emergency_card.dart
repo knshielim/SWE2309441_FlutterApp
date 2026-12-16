@@ -172,7 +172,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
         final sub = active ? Colors.white.withValues(alpha: 0.9) : AppColors.textGrey;
 
         return Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: active
                 ? const LinearGradient(
@@ -183,7 +183,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
                 : null,
             color: active ? null : AppColors.cardWhite,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: active ? AppColors.alertRed : AppColors.divider, width: active ? 2 : 1),
+            border: Border.all(color: active ? AppColors.alertRed : AppColors.divider, width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,12 +191,12 @@ class _EmergencyCardState extends State<EmergencyCard> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: active ? Colors.white.withValues(alpha: 0.2) : AppColors.alertRed.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.emergency_rounded, color: active ? Colors.white : AppColors.alertRed, size: 22),
+                    child: Icon(Icons.emergency_rounded, color: active ? Colors.white : AppColors.alertRed, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -255,7 +255,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: active ? Colors.white : AppColors.alertRed,
                         foregroundColor: active ? AppColors.alertRed : Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
@@ -270,7 +270,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: active ? Colors.white.withValues(alpha: 0.2) : AppColors.primaryTeal,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),

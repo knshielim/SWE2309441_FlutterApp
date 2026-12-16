@@ -679,5 +679,7 @@
   "tool_trends_sub": "7 天和 30 天图表",
   "tool_journal_sub": "记录、症状和就诊",
   "tool_report_sub": "可分享给兽医的 PDF 摘要",
-  "tool_ai_sub": "模型结果和虚拟兽医"
+  "tool_ai_sub": "模型结果和虚拟兽医",
+  "no_alerts_now": "目前没有警报。",
+  "no_alerts_offline": "项圈离线或未佩戴时，警报暂停。"
 }
