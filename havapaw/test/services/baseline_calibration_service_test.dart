@@ -54,7 +54,7 @@ void main() {
 
     test('falls back to the population prior when historical data has no usable heart rate', () {
       final pet = _pet();
-      final now = DateTime.now();
+      final now = DateTime(2026, 12, 13, 8);
       final noisyData = [
         CollarData(deviceId: 'd', deviceName: 'c', timestamp: now, steps: 10), // no heartRate
       ];
