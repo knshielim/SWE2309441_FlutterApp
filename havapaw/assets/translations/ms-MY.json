@@ -675,5 +675,9 @@
   "qa_alerts": "Amaran",
   "qa_collar": "Kolar",
   "signed_out_unexpectedly": "Anda telah dilog keluar pada {time} tanpa menekan Log Keluar. Sila log masuk semula.",
-  "health_tools": "Alat kesihatan"
+  "health_tools": "Alat kesihatan",
+  "tool_trends_sub": "Carta 7 dan 30 hari",
+  "tool_journal_sub": "Nota, simptom dan lawatan doktor haiwan",
+  "tool_report_sub": "Ringkasan PDF untuk dikongsi dengan doktor haiwan",
+  "tool_ai_sub": "Keputusan model dan Doktor Haiwan Maya"
 }

@@ -675,5 +675,9 @@
   "qa_alerts": "提醒",
   "qa_collar": "项圈",
   "signed_out_unexpectedly": "您在 {time} 被登出（并非点击了退出登录）。请重新登录。",
-  "health_tools": "健康工具"
+  "health_tools": "健康工具",
+  "tool_trends_sub": "7 天和 30 天图表",
+  "tool_journal_sub": "记录、症状和就诊",
+  "tool_report_sub": "可分享给兽医的 PDF 摘要",
+  "tool_ai_sub": "模型结果和虚拟兽医"
 }

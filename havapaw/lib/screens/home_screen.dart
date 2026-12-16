@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:convert';
+import '../widgets/shortcut_widgets.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/collar_status_bar.dart';
 import '../theme/app_theme.dart';
@@ -667,69 +668,47 @@ class _QuickActionsState extends State<_QuickActions> {
   @override
   Widget build(BuildContext context) {
     final petId = widget.pet.id ?? '';
-    final actions = <(IconData, String, VoidCallback?)>[
-      (Icons.chat_rounded, 'qa_virtual_vet'.tr(), () => _open(AIInsightsScreen(petId: petId, openVirtualVet: true))),
-      (Icons.show_chart_rounded, 'qa_trends'.tr(), () => _open(HealthTrendsScreen(petId: petId))),
-      (Icons.edit_note_rounded, 'qa_journal'.tr(),
-          () => _open(HealthJournalScreen(petId: petId, petName: widget.pet.name))),
-      (Icons.picture_as_pdf_rounded, 'qa_vet_report'.tr(), _makingReport ? null : _vetReport),
-      (Icons.notifications_active_rounded, 'qa_alerts'.tr(), () => _open(const AlertHistoryScreen())),
-      (Icons.bluetooth_rounded, 'qa_collar'.tr(), () => _open(const CollarConnectionScreen())),
-    ];
+    VoidCallback? go(VoidCallback f) => petId.isEmpty ? null : f;
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('quick_actions'.tr(),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.95,
-            children: [
-              for (final (icon, label, onTap) in actions)
-                Semantics(
-                  button: true,
-                  label: label,
-                  child: Material(
-                    color: AppColors.lightTeal,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: petId.isEmpty ? null : onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            onTap == null && icon == Icons.picture_as_pdf_rounded
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryTeal),
-                                  )
-                                : Icon(icon, color: AppColors.primaryTeal, size: 26),
-                            const SizedBox(height: 6),
-                            Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slateDark),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          const SizedBox(height: 10),
+          ShortcutStrip(items: [
+            ShortcutItem(
+                icon: Icons.chat_rounded,
+                label: 'qa_virtual_vet'.tr(),
+                color: ShortcutColors.indigo,
+                onTap: go(() => _open(AIInsightsScreen(petId: petId, openVirtualVet: true)))),
+            ShortcutItem(
+                icon: Icons.show_chart_rounded,
+                label: 'qa_trends'.tr(),
+                color: ShortcutColors.teal,
+                onTap: go(() => _open(HealthTrendsScreen(petId: petId)))),
+            ShortcutItem(
+                icon: Icons.edit_note_rounded,
+                label: 'qa_journal'.tr(),
+                color: ShortcutColors.amber,
+                onTap: go(() => _open(HealthJournalScreen(petId: petId, petName: widget.pet.name)))),
+            ShortcutItem(
+                icon: Icons.picture_as_pdf_rounded,
+                label: 'qa_vet_report'.tr(),
+                color: ShortcutColors.rose,
+                busy: _makingReport,
+                onTap: go(_vetReport)),
+            ShortcutItem(
+                icon: Icons.notifications_active_rounded,
+                label: 'qa_alerts'.tr(),
+                color: ShortcutColors.blue,
+                onTap: () => _open(const AlertHistoryScreen())),
+            ShortcutItem(
+                icon: Icons.bluetooth_rounded,
+                label: 'qa_collar'.tr(),
+                color: ShortcutColors.slate,
+                onTap: () => _open(const CollarConnectionScreen())),
+          ]),
         ],
       ),
     );

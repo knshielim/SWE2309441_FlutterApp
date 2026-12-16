@@ -675,5 +675,9 @@
   "qa_alerts": "Peringatan",
   "qa_collar": "Kalung",
   "signed_out_unexpectedly": "Anda keluar dari akun pada {time} tanpa menekan Keluar. Silakan masuk lagi.",
-  "health_tools": "Alat kesehatan"
+  "health_tools": "Alat kesehatan",
+  "tool_trends_sub": "Grafik 7 dan 30 hari",
+  "tool_journal_sub": "Catatan, gejala dan kunjungan dokter hewan",
+  "tool_report_sub": "Ringkasan PDF untuk dibagikan ke dokter hewan",
+  "tool_ai_sub": "Hasil model dan Dokter Hewan Virtual"
 }

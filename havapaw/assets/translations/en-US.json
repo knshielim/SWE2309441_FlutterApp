@@ -657,12 +657,16 @@
   "ml_temp_excluded": "Temperature not used: the collar measures fur/skin temperature, which is lower than the body temperature the model was trained on.",
   "virtual_vet_no_credit": "Virtual Vet is unavailable: the AI service account has run out of credit. The rest of the app still works.",
   "quick_actions": "Quick actions",
-  "qa_virtual_vet": "Ask Virtual Vet",
+  "qa_virtual_vet": "Virtual Vet",
   "qa_trends": "Trends",
   "qa_journal": "Journal",
   "qa_vet_report": "Vet report",
   "qa_alerts": "Alerts",
   "qa_collar": "Collar",
   "signed_out_unexpectedly": "You were signed out at {time} without pressing Log out. Please sign in again.",
-  "health_tools": "Health tools"
+  "health_tools": "Health tools",
+  "tool_trends_sub": "7 and 30 day charts",
+  "tool_journal_sub": "Notes, symptoms and vet visits",
+  "tool_report_sub": "A PDF summary to share with your vet",
+  "tool_ai_sub": "Model results and the Virtual Vet"
 }

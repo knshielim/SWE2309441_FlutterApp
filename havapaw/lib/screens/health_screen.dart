@@ -10,6 +10,7 @@ import '../services/medication_service.dart';
 import '../services/selected_pet_service.dart';
 import '../services/health_intelligence_service.dart';
 import '../widgets/collapsible_section.dart';
+import '../widgets/shortcut_widgets.dart';
 import '../widgets/emergency_card.dart';
 import '../services/daily_summary_service.dart';
 import '../models/collar_data.dart';
@@ -364,84 +365,7 @@ class _HealthContent extends StatelessWidget {
                 storageKey: 'health_tools',
                 icon: Icons.apps_rounded,
                 title: 'health_tools'.tr(),
-                child: Column(
-                  children: [
-            // View health trends button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HealthTrendsScreen(petId: petId),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.show_chart_rounded, size: 20),
-                  label: Text('view_health_trends'.tr()),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryTeal,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-
-            // Health journal button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => HealthJournalScreen(petId: petId, petName: pet.name)),
-                  ),
-                  icon: const Icon(Icons.menu_book_rounded, size: 20),
-                  label: Text('health_journal'.tr()),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryTeal,
-                    side: const BorderSide(color: AppColors.primaryTeal),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-
-            // Vet report button
-            if (petId.isNotEmpty) _VetReportButton(pet: pet),
-            const SizedBox(height: 12),
-
-            // AI insights button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AIInsightsScreen(petId: petId),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                  label: Text('view_ai_insights'.tr()),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.darkTeal,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-                  ],
-                ),
+                child: _HealthTools(pet: pet, petId: petId),
               ),
 
             // Emergency mode: lost or seriously unwell pet
@@ -1277,17 +1201,20 @@ class _ConnectCollarPrompt extends StatelessWidget {
   }
 }
 
-class _VetReportButton extends StatefulWidget {
+class _HealthTools extends StatefulWidget {
   final Pet pet;
+  final String petId;
 
-  const _VetReportButton({required this.pet});
+  const _HealthTools({required this.pet, required this.petId});
 
   @override
-  State<_VetReportButton> createState() => _VetReportButtonState();
+  State<_HealthTools> createState() => _HealthToolsState();
 }
 
-class _VetReportButtonState extends State<_VetReportButton> {
+class _HealthToolsState extends State<_HealthTools> {
   bool _busy = false;
+
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
   Future<void> _share() async {
     setState(() => _busy = true);
@@ -1309,21 +1236,36 @@ class _VetReportButtonState extends State<_VetReportButton> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: _busy ? null : _share,
-        icon: _busy
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.picture_as_pdf_rounded, size: 20),
-        label: Text('vet_report'.tr()),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryTeal,
-          side: const BorderSide(color: AppColors.primaryTeal),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
+    return ShortcutList(items: [
+      ShortcutItem(
+        icon: Icons.show_chart_rounded,
+        label: 'view_health_trends'.tr(),
+        subtitle: 'tool_trends_sub'.tr(),
+        color: ShortcutColors.teal,
+        onTap: () => _open(HealthTrendsScreen(petId: widget.petId)),
       ),
-    );
+      ShortcutItem(
+        icon: Icons.menu_book_rounded,
+        label: 'health_journal'.tr(),
+        subtitle: 'tool_journal_sub'.tr(),
+        color: ShortcutColors.amber,
+        onTap: () => _open(HealthJournalScreen(petId: widget.petId, petName: widget.pet.name)),
+      ),
+      ShortcutItem(
+        icon: Icons.picture_as_pdf_rounded,
+        label: 'vet_report'.tr(),
+        subtitle: 'tool_report_sub'.tr(),
+        color: ShortcutColors.rose,
+        busy: _busy,
+        onTap: _share,
+      ),
+      ShortcutItem(
+        icon: Icons.auto_awesome_rounded,
+        label: 'view_ai_insights'.tr(),
+        subtitle: 'tool_ai_sub'.tr(),
+        color: ShortcutColors.indigo,
+        onTap: () => _open(AIInsightsScreen(petId: widget.petId)),
+      ),
+    ]);
   }
 }

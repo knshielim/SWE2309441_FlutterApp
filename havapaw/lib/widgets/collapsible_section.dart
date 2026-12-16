@@ -40,8 +40,9 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
     SharedPreferences.getInstance()
         .then((prefs) {
           final saved = prefs.getBool(_prefsKey);
-          if (saved != null && mounted && saved != _expanded)
+          if (saved != null && mounted && saved != _expanded) {
             setState(() => _expanded = saved);
+          }
         })
         .catchError((Object e) => debugPrint('CollapsibleSection: $e'));
   }
@@ -73,7 +74,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
                       color: AppColors.lightTeal,
                       borderRadius: BorderRadius.circular(10),
@@ -81,7 +82,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
                     child: Icon(
                       widget.icon,
                       color: AppColors.primaryTeal,
-                      size: 20,
+                      size: 18,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -89,7 +90,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
                     child: Text(
                       widget.title,
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.slateDark,
                       ),
