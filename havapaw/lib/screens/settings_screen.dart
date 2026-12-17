@@ -11,6 +11,7 @@ import 'privacy_policy_screen.dart';
 import 'terms_of_service_screen.dart';
 import 'notification_settings_screen.dart';
 import 'sound_settings_screen.dart';
+import 'faq_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -52,7 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         });
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
     }
   }
 
@@ -308,10 +309,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Data Management
-          _SectionHeader('data_management'.tr()),
-          const SizedBox(height: 20),
-
           // Preferences
           _SectionHeader('preferences'.tr()),
           _SettingsTile(
@@ -331,10 +328,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _SettingsTile(
             icon: Icons.language_rounded,
             label: 'language'.tr(),
-            trailing: Text(context.locale.languageCode == 'id' ? 'Indonesian' : 
-                          context.locale.languageCode == 'ms' ? 'Malay' : 
-                          context.locale.languageCode == 'zh' ? 'Chinese' : 'English', 
-                          style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
+            // Each language in its own name, so people can find theirs
+            trailing: Text(
+                switch (context.locale.languageCode) {
+                  'id' => 'Bahasa Indonesia',
+                  'ms' => 'Bahasa Melayu',
+                  'zh' => '中文',
+                  _ => 'English',
+                },
+                style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
             onTap: () {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguageScreen()));
             },
@@ -343,6 +345,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // About
           _SectionHeader('about'.tr()),
+          _SettingsTile(
+            icon: Icons.help_outline_rounded,
+            label: 'faq'.tr(),
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const FAQScreen()));
+            },
+          ),
           _SettingsTile(
             icon: Icons.info_outline_rounded,
             label: 'app_version'.tr(),
@@ -377,6 +386,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 side: const BorderSide(color: AppColors.alertRed),
               ),
               onPressed: () async {
+                // Ask first: a stray tap should not sign the user out
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text('logout_confirm_title'.tr()),
+                    content: Text('logout_confirm_body'.tr()),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('cancel'.tr())),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text('logout'.tr(), style: const TextStyle(color: AppColors.alertRed)),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
                 await AuthService.signOut();
                 if (context.mounted) {
                   Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);

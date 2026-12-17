@@ -258,15 +258,34 @@ class _MapScreenState extends State<MapScreen> {
                                             ],
                                           ),
                                         ),
+                                        // A labelled button: an icon alone is easy to miss
+                                        const SizedBox(width: 8),
                                         if (hasActiveGeofence)
-                                          IconButton(
+                                          OutlinedButton.icon(
                                             onPressed: () => _showGeofenceForm(petId: pet.id ?? '', geofences: geofences),
-                                            icon: const Icon(Icons.edit_rounded, color: AppColors.primaryTeal, size: 22),
+                                            icon: const Icon(Icons.edit_rounded, size: 16),
+                                            label: Text('edit'.tr()),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: AppColors.primaryTeal,
+                                              side: const BorderSide(color: AppColors.primaryTeal),
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                              minimumSize: Size.zero,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                            ),
                                           )
                                         else
-                                          IconButton(
+                                          ElevatedButton.icon(
                                             onPressed: () => _showGeofenceForm(petId: pet.id ?? ''),
-                                            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primaryTeal, size: 22),
+                                            icon: const Icon(Icons.add_rounded, size: 18),
+                                            label: Text('set_up'.tr()),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: AppColors.primaryTeal,
+                                              foregroundColor: Colors.white,
+                                              elevation: 0,
+                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                              minimumSize: Size.zero,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                            ),
                                           ),
                                       ],
                                     ),

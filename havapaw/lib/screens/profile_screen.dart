@@ -13,6 +13,9 @@ import '../models/pet.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
 import 'faq_screen.dart';
+import 'collar_connection_screen.dart';
+import 'notification_settings_screen.dart';
+import '../widgets/shortcut_widgets.dart';
  
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -151,8 +154,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _MeasurementsCard(pet: pets[activePetIndex]),
                       const SizedBox(height: 14),
  
-                      // Pet settings toggles
-                      const _PetSettingsCard(),
+                      // Shortcuts to the collar, alert settings and help
+                      ShortcutList(items: [
+                        ShortcutItem(
+                          icon: Icons.bluetooth_rounded,
+                          label: pets[activePetIndex].collarId.isEmpty ? 'connect_collar'.tr() : 'reconnect_collar'.tr(),
+                          subtitle: pets[activePetIndex].collarId.isEmpty ? 'gs_collar_desc'.tr() : 'collar_reconnect_desc'.tr(),
+                          color: ShortcutColors.blue,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CollarConnectionScreen())),
+                        ),
+                        ShortcutItem(
+                          icon: Icons.notifications_rounded,
+                          label: 'notification_settings'.tr(),
+                          subtitle: 'notif_settings_desc'.tr(),
+                          color: ShortcutColors.amber,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+                        ),
+                        ShortcutItem(
+                          icon: Icons.help_rounded,
+                          label: 'faq'.tr(),
+                          subtitle: 'faq_desc'.tr(),
+                          color: ShortcutColors.teal,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FAQScreen())),
+                        ),
+                        ShortcutItem(
+                          icon: Icons.info_rounded,
+                          label: 'about_havapaw'.tr(),
+                          color: ShortcutColors.slate,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                        ),
+                      ]),
                       const SizedBox(height: 14),
  
                       // Remove pet
@@ -211,34 +242,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
  
-            // Bottom links
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      side: const BorderSide(color: AppColors.divider),
-                    ),
-                    child: Text('about_havapaw'.tr(), style: const TextStyle(color: AppColors.slateDark, fontSize: 13)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FAQScreen())),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      side: const BorderSide(color: AppColors.divider),
-                    ),
-                    child: Text('faq'.tr(), style: const TextStyle(color: AppColors.slateDark, fontSize: 13)),
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 20),
           ],
         ),
@@ -395,7 +398,7 @@ class _DetailsCard extends StatelessWidget {
         children: [
           _DetailRow('pet_type'.tr(), pet.type),
           _DetailRow('birthday'.tr(), pet.birthday),
-          _DetailRow('collar_id'.tr(), pet.collarId.isEmpty ? '—' : pet.collarId),
+          _DetailRow('collar_label'.tr(), pet.collarId.isEmpty ? 'not_connected'.tr() : 'connected'.tr()),
           _DetailRow('breed'.tr(), pet.breed),
           _DetailRow('owner'.tr(), FirebaseAuth.instance.currentUser?.displayName ?? '—'),
         ],
@@ -469,92 +472,6 @@ class _MeasureItem extends StatelessWidget {
         Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
         Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
       ],
-    );
-  }
-}
- 
-// ─── Pet Settings Card ────────────────────────────────────────────────────────
-class _PetSettingsCard extends StatefulWidget {
-  const _PetSettingsCard();
- 
-  @override
-  State<_PetSettingsCard> createState() => _PetSettingsCardState();
-}
- 
-class _PetSettingsCardState extends State<_PetSettingsCard> {
-  bool _notifications = true;
-  bool _locationAlerts = true;
-  bool _healthReminders = false;
- 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.settings_rounded, color: AppColors.primaryTeal, size: 18),
-              const SizedBox(width: 8),
-              Text('pet_settings'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _ToggleRow(
-            icon: Icons.notifications_rounded,
-            label: 'notifications'.tr(),
-            value: _notifications,
-            onChanged: (v) => setState(() => _notifications = v),
-          ),
-          _ToggleRow(
-            icon: Icons.location_on_rounded,
-            label: 'location_alerts'.tr(),
-            value: _locationAlerts,
-            onChanged: (v) => setState(() => _locationAlerts = v),
-          ),
-          _ToggleRow(
-            icon: Icons.favorite_rounded,
-            label: 'health_reminders'.tr(),
-            value: _healthReminders,
-            onChanged: (v) => setState(() => _healthReminders = v),
-          ),
-        ],
-      ),
-    );
-  }
-}
- 
-class _ToggleRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool value;
-  final Function(bool) onChanged;
- 
-  const _ToggleRow({required this.icon, required this.label, required this.value, required this.onChanged});
- 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.textGrey, size: 18),
-          const SizedBox(width: 10),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.slateDark))),
-          Switch.adaptive(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: AppColors.primaryTeal,
-            activeTrackColor: AppColors.lightTeal,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -848,7 +765,12 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _collarCtrl,
-                decoration: InputDecoration(hintText: 'collar_id_hint'.tr(), prefixIcon: const Icon(Icons.nfc_rounded, color: AppColors.textGrey)),
+                decoration: InputDecoration(
+                  hintText: 'collar_id_hint'.tr(),
+                  helperText: 'collar_id_helper'.tr(),
+                  helperMaxLines: 2,
+                  prefixIcon: const Icon(Icons.nfc_rounded, color: AppColors.textGrey),
+                ),
                 autocorrect: false,
                 validator: Validators.collarId,
               ),
