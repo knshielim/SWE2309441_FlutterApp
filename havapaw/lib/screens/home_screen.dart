@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:convert';
+import '../widgets/getting_started_card.dart';
 import '../widgets/map_markers.dart';
 import '../widgets/pet_state_card.dart';
 import '../widgets/shortcut_widgets.dart';
@@ -40,6 +41,9 @@ import '../services/vet_report_service.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  /// Lets widgets inside a tab switch to another tab (0 Home, 1 Health, 2 Map, 3 Profile).
+  static final ValueNotifier<int?> tabRequest = ValueNotifier(null);
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -63,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     // A tapped alert notification opens that alert straight away
     NotificationService.pendingAlert.addListener(_openTappedAlert);
+    HomeScreen.tabRequest.addListener(_switchTab);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openTappedAlert());
   }
 
@@ -82,9 +87,17 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  void _switchTab() {
+    final i = HomeScreen.tabRequest.value;
+    if (i == null || !mounted) return;
+    HomeScreen.tabRequest.value = null;
+    setState(() => _currentIndex = i);
+  }
+
   // Stops background music when leaving the home screen.
   @override
   void dispose() {
+    HomeScreen.tabRequest.removeListener(_switchTab);
     NotificationService.pendingAlert.removeListener(_openTappedAlert);
     SoundService.stopBackgroundMusic();
     super.dispose();
@@ -124,6 +137,14 @@ class _HomeTabState extends State<_HomeTab> {
     _getCurrentLocation();
   }
 
+  Widget _gettingStarted(Pet? pet) => GettingStartedCard(
+        pet: pet,
+        onAddPet: () => HomeScreen.tabRequest.value = 3,
+        onConnectCollar: () =>
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const CollarConnectionScreen())),
+        onSetSafeZone: () => HomeScreen.tabRequest.value = 2,
+      );
+
   // Gets the user's current GPS location for the map preview.
   Future<void> _getCurrentLocation() async {
     try {
@@ -151,8 +172,8 @@ class _HomeTabState extends State<_HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-    final fullName = _user?.displayName ?? 'there';
-    final firstName = fullName.split(' ')[0];
+    final fullName = (_user?.displayName ?? '').trim();
+    final firstName = fullName.isEmpty ? '' : fullName.split(' ')[0];
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -168,7 +189,7 @@ class _HomeTabState extends State<_HomeTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '🐾 Hi $firstName!',
+                        firstName.isEmpty ? '🐾 ${'hi_there'.tr()}' : '🐾 ${'hi_name'.tr(namedArgs: {'name': firstName})}',
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -218,7 +239,7 @@ class _HomeTabState extends State<_HomeTab> {
                   return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
                 }
                 if (snapshot.data!.docs.isEmpty) {
-                  return _EmptyPetCard();
+                  return Column(children: [_gettingStarted(null), _EmptyPetCard()]);
                 }
                 final pets = snapshot.data!.docs
                     .map((doc) => Pet.fromMap(doc.data() as Map<String, dynamic>, doc.id))
@@ -229,6 +250,8 @@ class _HomeTabState extends State<_HomeTab> {
                 final pet = pets[activePetIndex];
                 return Column(
                   children: [
+                    // Setup checklist for new users (hides itself when done)
+                    _gettingStarted(pet),
                     GestureDetector(
                       onHorizontalDragEnd: (details) {
                         if (details.primaryVelocity != null) {
@@ -532,7 +555,7 @@ class _HomeTabState extends State<_HomeTab> {
                                           child: LinearProgressIndicator(
                                             value: offline ? 0 : healthScore / 100,
                                             backgroundColor: AppColors.divider,
-                                            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryTeal),
+                                            valueColor: AlwaysStoppedAnimation<Color>(healthScore >= 80 ? AppColors.primaryTeal : healthScore >= 50 ? AppColors.amber : AppColors.alertRed),
                                             minHeight: 10,
                                           ),
                                         ),
@@ -542,10 +565,24 @@ class _HomeTabState extends State<_HomeTab> {
                                           style: TextStyle(fontWeight: FontWeight.w700, color: offline ? AppColors.textGrey : AppColors.primaryTeal, fontSize: 16)),
                                     ],
                                   ),
-                                  if (offline) ...[
-                                    const SizedBox(height: 6),
-                                    Text('health_unknown_offline'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
-                                  ],
+                                  const SizedBox(height: 6),
+                                  if (offline || collarData == null)
+                                    Text(collarData == null ? 'score_no_data'.tr() : 'health_unknown_offline'.tr(),
+                                        style: const TextStyle(fontSize: 12, color: AppColors.textGrey))
+                                  else
+                                    Text.rich(
+                                      TextSpan(children: [
+                                        TextSpan(
+                                          text: '${(healthScore >= 80 ? 'score_good' : healthScore >= 50 ? 'score_fair' : 'score_low').tr()}. ',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: healthScore >= 80 ? AppColors.primaryTeal : healthScore >= 50 ? AppColors.amber : AppColors.alertRed,
+                                          ),
+                                        ),
+                                        TextSpan(text: 'score_explain'.tr()),
+                                      ]),
+                                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey, height: 1.35),
+                                    ),
                                 ],
                               ),
                             );

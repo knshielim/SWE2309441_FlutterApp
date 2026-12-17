@@ -251,16 +251,6 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Real Random Forest / TFLite model prediction
-                  if (_mlResult != null) ...[
-                    _MLPredictionCard(
-                      result: _mlResult!,
-                      petName: _pet?.name ?? 'Your pet',
-                      calibration: _calibration,
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-
                   // Virtual Vet first: it is what owners come here for most
                   CollapsibleSection(
                     key: _virtualVetKey,
@@ -385,6 +375,20 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                       ],
                     ),
                   ),
+
+                  // The model's raw prediction is for vets and the curious, so it starts closed
+                  if (_mlResult != null)
+                    CollapsibleSection(
+                      storageKey: 'ai_technical',
+                      icon: Icons.memory_rounded,
+                      title: 'technical_details'.tr(),
+                      initiallyExpanded: false,
+                      child: _MLPredictionCard(
+                        result: _mlResult!,
+                        petName: _pet?.name ?? 'Your pet',
+                        calibration: _calibration,
+                      ),
+                    ),
                 ],
               ),
             ),
