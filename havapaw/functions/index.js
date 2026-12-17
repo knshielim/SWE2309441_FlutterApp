@@ -287,12 +287,13 @@ async function sendPush(uid, petId, alert, { record: saveRecord = true } = {}) {
     record.baselineHr = alert.baselineHr;
     record.generatedBy = alert.generatedBy || "fallback";
   }
-  if (saveRecord) await db.collection("users").doc(uid).collection("alerts").add(record);
+  const saved = saveRecord ? await db.collection("users").doc(uid).collection("alerts").add(record) : null;
   if (tokens.length === 0) return;
   const result = await admin.messaging().sendEachForMulticast({
     tokens,
     notification: { title: alert.title, body: alert.body },
-    data: { type: alert.type, petId: String(petId) },
+    // alertId lets the app open this exact alert when the notification is tapped
+    data: { type: alert.type, petId: String(petId), alertId: saved ? saved.id : "" },
     android: {
       priority: "high",
       notification: { channelId: "havapaw_channel" },

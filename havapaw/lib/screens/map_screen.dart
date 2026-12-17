@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import '../widgets/map_markers.dart';
 import '../theme/app_theme.dart';
 import '../services/pet_service.dart';
 import '../services/geofence_service.dart';
@@ -400,6 +401,12 @@ class _MapScreenState extends State<MapScreen> {
         petLocation.latitude.isFinite &&
         petLocation.longitude.isFinite;
 
+    // Red pin when the pet has left its safe zone (and the owner has not started a walk)
+    final petOutside = hasPetLocation &&
+        geofences.isNotEmpty &&
+        !GeofenceService.isPetWithinGeofence(petLocation, geofences.first) &&
+        !WalkStateService.notifier.value;
+
     LatLng mapCenter = kDefaultMapCenter;
     double mapZoom = kDefaultMapZoom;
 
@@ -462,14 +469,7 @@ class _MapScreenState extends State<MapScreen> {
                   final lat = geofence.latitude;
                   final lng = geofence.longitude;
                   if (!lat.isFinite || !lng.isFinite) return null;
-                  return CircleMarker(
-                    point: _clampCoordinates(lat, lng),
-                    radius: geofence.radius,
-                    useRadiusInMeter: true,
-                    color: AppColors.primaryTeal.withValues(alpha: 0.2),
-                    borderColor: AppColors.primaryTeal,
-                    borderStrokeWidth: 2,
-                  );
+                  return safeZoneCircle(_clampCoordinates(lat, lng), geofence.radius);
                 }).whereType<CircleMarker>().toList(),
               ),
               // Geofence center markers
@@ -489,9 +489,9 @@ class _MapScreenState extends State<MapScreen> {
                         );
                       },
                       child: const Icon(
-                        Icons.location_city_rounded,
-                        color: AppColors.primaryTeal,
-                        size: 32,
+                        Icons.flag_rounded,
+                        color: MapColors.safeZone,
+                        size: 26,
                       ),
                     ),
                   );
@@ -506,19 +506,9 @@ class _MapScreenState extends State<MapScreen> {
                         _currentPosition!.latitude,
                         _currentPosition!.longitude,
                       ),
-                      width: 50,
-                      height: 50,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withValues(alpha: 0.3),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.my_location_rounded,
-                          color: Colors.blue,
-                          size: 30,
-                        ),
-                      ),
+                      width: 40,
+                      height: 40,
+                      child: const YouMapMarker(size: 40),
                     ),
                   ],
                 ),
@@ -536,23 +526,28 @@ class _MapScreenState extends State<MapScreen> {
                             SnackBar(content: Text(pet.name)),
                           );
                         },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryTeal.withValues(alpha: 0.3),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.pets_rounded,
-                            color: AppColors.primaryTeal,
-                            size: 30,
-                          ),
-                        ),
+                        child: PetMapMarker(size: 44, outside: petOutside),
                       ),
                     ),
                   ],
                 ),
             ],
           ),
+          // What each colour on the map means
+          if (hasPetLocation || hasUserLocation)
+            Positioned(
+              left: 10,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
+                ),
+                child: MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty),
+              ),
+            ),
           // Floating action button to recenter
           Positioned(
             right: 16,
@@ -955,14 +950,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                     if (_selectedLocation != null)
                       CircleLayer(
                         circles: [
-                          CircleMarker(
-                            point: _selectedLocation!,
-                            radius: _radius,
-                            useRadiusInMeter: true,
-                            color: AppColors.primaryTeal.withValues(alpha: 0.2),
-                            borderColor: AppColors.primaryTeal,
-                            borderStrokeWidth: 2,
-                          ),
+                          safeZoneCircle(_selectedLocation!, _radius),
                         ],
                       ),
                     if (_selectedLocation != null)
@@ -974,12 +962,12 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                             height: 40,
                             child: Container(
                               decoration: BoxDecoration(
-                                color: AppColors.primaryTeal,
+                                color: MapColors.safeZone,
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 3),
                               ),
                               child: const Icon(
-                                Icons.location_on_rounded,
+                                Icons.flag_rounded,
                                 color: Colors.white,
                                 size: 24,
                               ),

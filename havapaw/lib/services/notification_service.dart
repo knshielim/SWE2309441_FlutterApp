@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -30,6 +32,32 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static String? fcmToken;
+
+  /// An alert notification the user tapped, waiting for the home screen to open it.
+  /// Holds the push data: type, petId and alertId.
+  static final ValueNotifier<Map<String, String>?> pendingAlert = ValueNotifier(null);
+
+  /// Returns the tapped alert (if any) and clears it so it only opens once.
+  static Map<String, String>? takePendingAlert() {
+    final value = pendingAlert.value;
+    pendingAlert.value = null;
+    return value;
+  }
+
+  static void _openFromData(Map<String, dynamic>? data) {
+    if (data == null || data['type'] == null) return;
+    pendingAlert.value = data.map((k, v) => MapEntry(k, '$v'));
+  }
+
+  static void _openFromPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map<String, dynamic>) _openFromData(decoded);
+    } catch (e) {
+      debugPrint('Notifications: bad payload $e');
+    }
+  }
 
   // Initializes notification permissions and listeners.
   static Future<void> initialize() async {
@@ -77,8 +105,17 @@ class NotificationService {
 
     await _localNotifications.initialize(
       initializationSettings,
-      onDidReceiveNotificationResponse: (_) {},
+      // Tapping a notification shown while the app was open
+      onDidReceiveNotificationResponse: (r) => _openFromPayload(r.payload),
     );
+
+    // The app was started by tapping one of those notifications
+    try {
+      final launch = await _localNotifications.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) _openFromPayload(launch!.notificationResponse?.payload);
+    } catch (e) {
+      debugPrint('Notifications: $e');
+    }
 
     final androidPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
@@ -141,15 +178,15 @@ class NotificationService {
     await _showLocalNotification(
       title: message.notification?.title ?? 'New Notification',
       body: message.notification?.body ?? '',
-      payload: message.data.toString(),
+      payload: jsonEncode(message.data),
     );
   }
 
   // Runs when the user opens the app from a notification.
-  static void _handleMessageOpenedApp(RemoteMessage message) {}
+  static void _handleMessageOpenedApp(RemoteMessage message) => _openFromData(message.data);
 
   // Runs when the app was opened from a terminated state via notification.
-  static void _handleInitialMessage(RemoteMessage? message) {}
+  static void _handleInitialMessage(RemoteMessage? message) => _openFromData(message?.data);
 
   // Displays a notification on the device.
   static Future<void> _showLocalNotification({

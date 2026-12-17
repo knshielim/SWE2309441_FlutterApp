@@ -10,6 +10,7 @@ import '../services/medication_service.dart';
 import '../services/selected_pet_service.dart';
 import '../services/health_intelligence_service.dart';
 import '../widgets/collapsible_section.dart';
+import '../widgets/pet_state_card.dart';
 import '../widgets/shortcut_widgets.dart';
 import '../widgets/emergency_card.dart';
 import '../services/daily_summary_service.dart';
@@ -250,9 +251,6 @@ class _HealthContent extends StatelessWidget {
           );
         }
 
-        // Calculate health status and alerts
-        final healthStatus = HealthIntelligenceService.analyzeHealthStatus(collarData, pet);
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -260,14 +258,8 @@ class _HealthContent extends StatelessWidget {
             CollarStatusBar(reading: collarData),
             const SizedBox(height: 12),
 
-            // Overall health card with status
-            RefreshEvery(
-              builder: (_) => _OverallHealthCard(
-                collarData: collarData,
-                healthStatus: healthStatus,
-                offline: CollarStatusBar.isStale(collarData),
-              ),
-            ),
+            // What the pet is doing right now (resting, active, needs attention...)
+            PetStateCard(reading: collarData, pet: pet),
             const SizedBox(height: 16),
 
             // Vital signs and weight
@@ -498,107 +490,6 @@ class _HealthContent extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _OverallHealthCard extends StatelessWidget {
-  final CollarData? collarData;
-  final HealthStatus healthStatus;
-  final bool offline;
-
-  const _OverallHealthCard({required this.collarData, required this.healthStatus, this.offline = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasData = collarData != null;
-    if (offline) {
-      // Old data says nothing about the pet's health now
-      return _InfoCard(
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.help_outline_rounded, color: AppColors.textGrey, size: 24),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('overall_health'.tr(),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.slateDark)),
-                  Text('health_unknown_offline'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.textGrey)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    final isNormal = healthStatus == HealthStatus.normal;
-    final isCritical = healthStatus == HealthStatus.critical;
-
-    Color statusColor;
-    IconData statusIcon;
-    String statusText;
-
-    switch (healthStatus) {
-      case HealthStatus.normal:
-        statusColor = AppColors.primaryTeal;
-        statusIcon = Icons.favorite_rounded;
-        statusText = 'all_vitals_normal'.tr();
-        break;
-      case HealthStatus.warning:
-        statusColor = AppColors.amber;
-        statusIcon = Icons.warning_rounded;
-        statusText = 'health_warning'.tr();
-        break;
-      case HealthStatus.critical:
-        statusColor = AppColors.alertRed;
-        statusIcon = Icons.error_rounded;
-        statusText = 'health_critical'.tr();
-        break;
-    }
-
-    return _InfoCard(
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isCritical
-                  ? AppColors.alertRed.withValues(alpha: 0.15)
-                  : (isNormal ? AppColors.lightTeal : AppColors.amber.withValues(alpha: 0.15)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              statusIcon,
-              color: statusColor,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('overall_health'.tr(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.slateDark)),
-                Text(
-                  hasData ? statusText : 'no_data_available'.tr(),
-                  style: TextStyle(fontSize: 13, color: statusColor),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            isNormal ? Icons.trending_up_rounded : (isCritical ? Icons.trending_down_rounded : Icons.trending_flat_rounded),
-            color: statusColor,
-            size: 24,
-          ),
-        ],
-      ),
     );
   }
 }

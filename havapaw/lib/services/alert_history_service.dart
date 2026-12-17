@@ -67,3 +67,26 @@ class AlertHistoryService {
     }, SetOptions(merge: true));
   }
 }
+
+/// Groups alert types into the tabs shown on the alert history screen.
+enum AlertCategory {
+  all,
+  health,
+  location,
+  collar;
+
+  static AlertCategory forType(String type) {
+    switch (type) {
+      case 'geofenceExit':
+        return AlertCategory.location;
+      case 'lowBattery':
+        return AlertCategory.collar;
+      case '':
+        return AlertCategory.all;
+      default:
+        return AlertCategory.health; // heart rate, temperature, stress, deviation, daily digest
+    }
+  }
+
+  bool includes(String type) => this == AlertCategory.all || forType(type) == this;
+}

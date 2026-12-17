@@ -4,8 +4,42 @@ import '../theme/app_theme.dart';
 import '../services/alert_history_service.dart';
 import '../widgets/collar_status_bar.dart';
 
-class AlertHistoryScreen extends StatelessWidget {
-  const AlertHistoryScreen({super.key});
+class AlertHistoryScreen extends StatefulWidget {
+  /// Opens on the tab for this alert type (e.g. from a tapped notification).
+  final String? initialType;
+
+  /// Scrolls to and highlights this alert.
+  final String? highlightAlertId;
+
+  const AlertHistoryScreen({super.key, this.initialType, this.highlightAlertId});
+
+  @override
+  State<AlertHistoryScreen> createState() => _AlertHistoryScreenState();
+}
+
+class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
+  late AlertCategory _category =
+      widget.initialType == null ? AlertCategory.all : AlertCategory.forType(widget.initialType!);
+  final GlobalKey _highlightKey = GlobalKey();
+  bool _scrolled = false;
+  late final Stream<List<AlertRecord>> _alerts = AlertHistoryService.streamAlerts();
+
+  static (IconData, String) _tab(AlertCategory c) => switch (c) {
+        AlertCategory.all => (Icons.notifications_rounded, 'alerts_tab_all'),
+        AlertCategory.health => (Icons.favorite_rounded, 'alerts_tab_health'),
+        AlertCategory.location => (Icons.location_on_rounded, 'alerts_tab_location'),
+        AlertCategory.collar => (Icons.battery_alert_rounded, 'alerts_tab_collar'),
+      };
+
+  void _scrollToHighlight() {
+    if (_scrolled || widget.highlightAlertId == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _highlightKey.currentContext;
+      if (ctx == null) return;
+      _scrolled = true;
+      Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), alignment: 0.1);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +53,7 @@ class AlertHistoryScreen extends StatelessWidget {
       ),
       backgroundColor: AppColors.background,
       body: StreamBuilder<List<AlertRecord>>(
-        stream: AlertHistoryService.streamAlerts(),
+        stream: _alerts,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primaryTeal));
@@ -32,31 +66,78 @@ class AlertHistoryScreen extends StatelessWidget {
               ),
             );
           }
-          final alerts = snapshot.data ?? [];
-          if (alerts.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+          final all = snapshot.data ?? [];
+          final alerts = all.where((a) => _category.includes(a.type)).toList();
+          _scrollToHighlight();
+          return Column(
+            children: [
+              // Tabs: All / Health / Location / Collar, with a count on each
+              SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                   children: [
-                    Icon(Icons.notifications_none_rounded, size: 56, color: AppColors.textGrey.withValues(alpha: 0.5)),
-                    const SizedBox(height: 12),
-                    Text(
-                      'no_alerts_yet'.tr(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
-                    ),
+                    for (final c in AlertCategory.values) ...[
+                      ChoiceChip(
+                        avatar: Icon(_tab(c).$1, size: 16,
+                            color: _category == c ? Colors.white : AppColors.primaryTeal),
+                        label: Text(
+                            '${_tab(c).$2.tr()} (${all.where((a) => c.includes(a.type)).length})'),
+                        selected: _category == c,
+                        showCheckmark: false,
+                        selectedColor: AppColors.primaryTeal,
+                        backgroundColor: AppColors.cardWhite,
+                        side: BorderSide(color: _category == c ? AppColors.primaryTeal : AppColors.divider),
+                        labelStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _category == c ? Colors.white : AppColors.slateDark,
+                        ),
+                        onSelected: (_) => setState(() => _category = c),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                   ],
                 ),
               ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: alerts.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _AlertTile(alert: alerts[i]),
+              Expanded(
+                child: alerts.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.notifications_none_rounded,
+                                  size: 56, color: AppColors.textGrey.withValues(alpha: 0.5)),
+                              const SizedBox(height: 12),
+                              Text(
+                                'no_alerts_yet'.tr(),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            for (final a in alerts) ...[
+                              _AlertTile(
+                                key: a.id == widget.highlightAlertId ? _highlightKey : null,
+                                alert: a,
+                                highlighted: a.id == widget.highlightAlertId,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                        ),
+                      ),
+              ),
+            ],
           );
         },
       ),
@@ -66,8 +147,9 @@ class AlertHistoryScreen extends StatelessWidget {
 
 class _AlertTile extends StatelessWidget {
   final AlertRecord alert;
+  final bool highlighted; // the alert whose notification was tapped
 
-  const _AlertTile({required this.alert});
+  const _AlertTile({super.key, required this.alert, this.highlighted = false});
 
   static IconData _iconFor(String type) {
     switch (type) {
@@ -117,9 +199,9 @@ class _AlertTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: highlighted ? color.withValues(alpha: 0.06) : AppColors.cardWhite,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: highlighted ? color : AppColors.divider, width: highlighted ? 2 : 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

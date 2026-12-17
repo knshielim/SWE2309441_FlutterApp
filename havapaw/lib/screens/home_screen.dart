@@ -6,6 +6,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:convert';
+import '../widgets/map_markers.dart';
+import '../widgets/pet_state_card.dart';
 import '../widgets/shortcut_widgets.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/collar_status_bar.dart';
@@ -31,6 +33,8 @@ import 'ai_insights_screen.dart';
 import 'health_trends_screen.dart';
 import 'health_journal_screen.dart';
 import 'alert_history_screen.dart';
+import '../services/notification_service.dart';
+import '../services/alert_history_service.dart';
 import '../services/vet_report_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -57,11 +61,31 @@ class _HomeScreenState extends State<HomeScreen> {
     if (SoundService.isMusicEnabled) {
       SoundService.playBackgroundMusic();
     }
+    // A tapped alert notification opens that alert straight away
+    NotificationService.pendingAlert.addListener(_openTappedAlert);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openTappedAlert());
+  }
+
+  // Shows the right tab underneath (Map for location alerts, Health for the rest)
+  // and opens the alert history on that alert.
+  void _openTappedAlert() {
+    if (!mounted || NotificationService.pendingAlert.value == null) return;
+    final data = NotificationService.takePendingAlert()!;
+    final type = data['type'] ?? '';
+    final category = AlertCategory.forType(type);
+    setState(() => _currentIndex = category == AlertCategory.location ? 2 : (category == AlertCategory.health ? 1 : 0));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AlertHistoryScreen(
+        initialType: type,
+        highlightAlertId: (data['alertId'] ?? '').isEmpty ? null : data['alertId'],
+      ),
+    ));
   }
 
   // Stops background music when leaving the home screen.
   @override
   void dispose() {
+    NotificationService.pendingAlert.removeListener(_openTappedAlert);
     SoundService.stopBackgroundMusic();
     super.dispose();
   }
@@ -223,7 +247,17 @@ class _HomeTabState extends State<_HomeTab> {
                         onNext: () => SelectedPetService.selectNext(petIds),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+
+                    // What the pet is doing right now
+                    if (pet.id != null && pet.collarId.isNotEmpty) ...[
+                      StreamBuilder<CollarData?>(
+                        stream: CollarDataService.getLatestCollarDataForPet(pet.id!),
+                        builder: (context, snap) => PetStateCard(reading: snap.data, pet: pet),
+                      ),
+                      const SizedBox(height: 16),
+                    ] else
+                      const SizedBox(height: 4),
 
                     // One-tap shortcuts to the features that are otherwise a few screens deep
                     _QuickActions(pet: pet),
@@ -376,13 +410,7 @@ class _HomeTabState extends State<_HomeTab> {
                                                 final lat = g.latitude;
                                                 final lng = g.longitude;
                                                 if (!lat.isFinite || !lng.isFinite) return null;
-                                                return CircleMarker(
-                                                  point: LatLng(lat, lng),
-                                                  radius: g.radius,
-                                                  color: isOutside && !isOnWalk ? AppColors.alertRed.withValues(alpha: 0.2) : AppColors.primaryTeal.withValues(alpha: 0.2),
-                                                  borderColor: isOutside && !isOnWalk ? AppColors.alertRed : AppColors.primaryTeal,
-                                                  borderStrokeWidth: 2,
-                                                );
+                                                return safeZoneCircle(LatLng(lat, lng), g.radius);
                                               }).whereType<CircleMarker>().toList(),
                                             ),
                                           // User location marker
@@ -393,17 +421,7 @@ class _HomeTabState extends State<_HomeTab> {
                                                   point: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
                                                   width: 30,
                                                   height: 30,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.blue.withValues(alpha: 0.3),
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                    child: const Icon(
-                                                      Icons.my_location_rounded,
-                                                      color: Colors.blue,
-                                                      size: 16,
-                                                    ),
-                                                  ),
+                                                  child: const YouMapMarker(),
                                                 ),
                                               ],
                                             ),
@@ -413,19 +431,9 @@ class _HomeTabState extends State<_HomeTab> {
                                               markers: [
                                                 Marker(
                                                   point: petLocation,
-                                                width: 30,
-                                                height: 30,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color: isOutside && !isOnWalk ? AppColors.alertRed.withValues(alpha: 0.3) : AppColors.primaryTeal.withValues(alpha: 0.3),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.pets_rounded,
-                                                    color: isOutside && !isOnWalk ? AppColors.alertRed : AppColors.primaryTeal,
-                                                    size: 16,
-                                                  ),
-                                                ),
+                                                width: 34,
+                                                height: 34,
+                                                child: PetMapMarker(outside: isOutside && !isOnWalk),
                                               ),
                                             ],
                                           ),
@@ -433,6 +441,10 @@ class _HomeTabState extends State<_HomeTab> {
                                       ),
                                     ),
                                   ),
+                                  if (hasUserLocation || hasPetLocation) ...[
+                                    const SizedBox(height: 10),
+                                    MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty),
+                                  ],
                                   if (!hasUserLocation && !hasPetLocation) ...[
                                     const SizedBox(height: 10),
                                     Text(
