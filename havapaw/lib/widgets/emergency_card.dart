@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import '../models/collar_data.dart';
 import '../models/pet.dart';
 import '../services/emergency_mode_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
+import 'emergency_share_sheet.dart';
 
 /// Emergency mode: for when the pet is lost or seriously unwell.
 /// Marks the pet as in an emergency and lets the owner send the collar's
@@ -98,13 +100,23 @@ class _EmergencyCardState extends State<EmergencyCard> {
     try {
       if (active) {
         await EmergencyModeService.deactivateEmergencyMode(widget.petId);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('emergency_sharing_stopped'.tr())));
+        }
       } else {
         await EmergencyModeService.activateEmergencyMode(
           petId: widget.petId,
           level: EmergencyLevel.warning,
           currentData: widget.latestReading,
+          petName: widget.pet.name,
+        );
+        await NotificationService.showLocal(
+          title: 'emergency_on_title'.tr(namedArgs: {'name': widget.pet.name}),
+          body: 'emergency_on_body'.tr(),
         );
         await _loadLocation();
+        // Straight to telling the emergency contacts
+        if (mounted) await showEmergencyShareSheet(context, petId: widget.petId, petName: widget.pet.name);
       }
     } catch (e) {
       debugPrint('Emergency mode: $e');
@@ -116,7 +128,12 @@ class _EmergencyCardState extends State<EmergencyCard> {
     }
   }
 
-  Future<void> _share() async {
+  Future<void> _share({bool active = false}) async {
+    // In an emergency: send the live link to the emergency contacts
+    if (active) {
+      await showEmergencyShareSheet(context, petId: widget.petId, petName: widget.pet.name);
+      return;
+    }
     if (_location == null) {
       await _loadLocation();
     }
@@ -175,7 +192,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
           loadingLocation: _loadingLocation,
           locationLabel: _location != null ? _timeLabel(_location!.time) : null,
           onToggle: () => _toggle(active),
-          onShare: _share,
+          onShare: () => _share(active: active),
           onRefresh: _loadLocation,
         );
       },

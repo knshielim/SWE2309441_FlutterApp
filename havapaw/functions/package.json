@@ -11,6 +11,6 @@
   },
   "private": true,
   "scripts": {
-    "test": "node --test test/rules.test.js"
+    "test": "node --test test/rules.test.js test/live_share.test.js"
   }
 }

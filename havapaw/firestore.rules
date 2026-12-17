@@ -14,6 +14,22 @@ service cloud.firestore {
     // Per-device secret used by the collar to authenticate to ingestCollarData.
     // The app creates it during BLE provisioning; the token can never be read back
     // by a client, only by the Cloud Function.
+    // Emergency live-location links. The document id is a random 32-character token
+    // that goes in the link; only the liveLocation Cloud Function reads these.
+    match /liveShares/{token} {
+      allow create: if request.auth != null
+        && token.size() == 32
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'petId', 'petName', 'active', 'createdAt', 'phone']);
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.petId == resource.data.petId
+        && request.resource.data.keys().hasOnly(['uid', 'petId', 'petName', 'active', 'createdAt', 'phone', 'endedAt']);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow read: if false;
+    }
+
     match /deviceTokens/{deviceId} {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid

@@ -15,6 +15,7 @@ import 'about_screen.dart';
 import 'faq_screen.dart';
 import 'collar_connection_screen.dart';
 import 'notification_settings_screen.dart';
+import 'emergency_contacts_screen.dart';
 import '../widgets/shortcut_widgets.dart';
  
 class ProfileScreen extends StatefulWidget {
@@ -162,6 +163,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: pets[activePetIndex].collarId.isEmpty ? 'gs_collar_desc'.tr() : 'collar_reconnect_desc'.tr(),
                           color: ShortcutColors.blue,
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CollarConnectionScreen())),
+                        ),
+                        ShortcutItem(
+                          icon: Icons.contact_phone_rounded,
+                          label: 'emergency_contacts'.tr(),
+                          subtitle: 'ec_desc'.tr(),
+                          color: ShortcutColors.rose,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyContactsScreen())),
                         ),
                         ShortcutItem(
                           icon: Icons.notifications_rounded,

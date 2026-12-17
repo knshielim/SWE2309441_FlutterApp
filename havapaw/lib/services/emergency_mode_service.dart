@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/collar_data.dart';
+import 'live_share_service.dart';
 
 /// The collar's most recent GPS position.
 class PetLocation {
@@ -24,8 +25,9 @@ enum EmergencyLevel {
 ///
 /// It marks the pet as in an emergency (stored on the pet's document, so every
 /// device signed in to the account sees it) and finds the collar's last GPS
-/// position so the owner can share it. Notifying other people (contacts, SMS) is
-/// done by the owner through the share sheet; automatic contact alerts are future work.
+/// position. Turning it on also starts a live-location link (see LiveShareService) that the
+/// owner sends to their emergency contacts by SMS or WhatsApp; turning it off ends the link.
+/// The app cannot send an SMS by itself, so the owner taps send for each contact.
 class EmergencyModeService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -41,6 +43,7 @@ class EmergencyModeService {
     required String petId,
     required EmergencyLevel level,
     required CollarData? currentData,
+    String petName = '',
   }) async {
     final doc = _petDoc(petId);
     if (doc == null) throw StateError('not_signed_in');
@@ -56,12 +59,15 @@ class EmergencyModeService {
           'timestamp': currentData.timestamp.toIso8601String(),
         },
     });
+    await LiveShareService.start(petId: petId, petName: petName);
   }
 
   /// Turns emergency mode off. Throws if it could not be saved.
   static Future<void> deactivateEmergencyMode(String petId) async {
     final doc = _petDoc(petId);
     if (doc == null) throw StateError('not_signed_in');
+    // End the link first, so contacts stop seeing the location
+    await LiveShareService.stop(petId);
     await doc.update({
       'emergencyMode': false,
       'emergencyLevel': null,

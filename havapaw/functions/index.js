@@ -145,6 +145,7 @@ const admin = require("firebase-admin");
 const { onRequest } = require("firebase-functions/v2/https");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const rules = require("./lib/rules");
+const liveShare = require("./lib/live_share");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -492,6 +493,41 @@ exports.dailyDigest = onSchedule(
       } catch (e) {
         logger.error(`daily digest failed for ${userDoc.id}`, e);
       }
+    }
+  }
+);
+
+// Emergency live location: the link the owner sends to contacts.
+// Shows the pet's newest position each time it is opened, and stops working once
+// the owner switches emergency mode off (the app marks the share inactive).
+exports.liveLocation = onRequest(
+  { cors: false, maxInstances: 10, invoker: "public" },
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.set("X-Robots-Tag", "noindex");
+    res.set("Content-Type", "text/html; charset=utf-8");
+    const token = String(req.query.t || "");
+    if (req.method !== "GET" || !liveShare.isValidToken(token)) {
+      res.status(404).send(liveShare.renderEndedPage());
+      return;
+    }
+    try {
+      const snap = await db.collection("liveShares").doc(token).get();
+      if (!snap.exists || snap.get("active") !== true) {
+        res.status(410).send(liveShare.renderEndedPage());
+        return;
+      }
+      const share = snap.data();
+      const readings = await db.collection("users").doc(share.uid).collection("collarData")
+        .where("petId", "==", share.petId)
+        .orderBy("timestamp", "desc")
+        .limit(300)
+        .get();
+      const pos = liveShare.pickPosition(readings.docs.map((d) => d.data()), share.phone);
+      res.status(200).send(liveShare.renderLivePage({ petName: share.petName, pos }));
+    } catch (e) {
+      logger.error("liveLocation failed", e);
+      res.status(500).send(liveShare.renderEndedPage());
     }
   }
 );

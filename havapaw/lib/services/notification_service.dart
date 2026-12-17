@@ -188,6 +188,15 @@ class NotificationService {
   // Runs when the app was opened from a terminated state via notification.
   static void _handleInitialMessage(RemoteMessage? message) => _openFromData(message?.data);
 
+  /// Shows a notification on this phone (used when emergency mode is turned on).
+  static Future<void> showLocal({required String title, required String body}) async {
+    try {
+      await _showLocalNotification(title: title, body: body);
+    } catch (e) {
+      debugPrint('Notifications: $e');
+    }
+  }
+
   // Displays a notification on the device.
   static Future<void> _showLocalNotification({
     required String title,
