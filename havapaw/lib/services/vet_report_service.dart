@@ -39,12 +39,16 @@ class VetReportData {
 class VetReportService {
   static const int days = 30;
 
+  static String filenameFor(Pet pet) =>
+      'HavaPaw_${pet.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_report.pdf';
+
+  /// Collects the data and builds the PDF (used by the preview screen).
+  static Future<Uint8List> buildFor(Pet pet) async => build(await collect(pet), fonts: await _fonts());
+
   // Collects the data, builds the PDF and opens the share / print sheet
   static Future<void> share(Pet pet) async {
-    final data = await collect(pet);
-    final bytes = await build(data, fonts: await _fonts());
-    final name = pet.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    final filename = 'HavaPaw_${name}_report.pdf';
+    final bytes = await buildFor(pet);
+    final filename = filenameFor(pet);
     try {
       await Printing.sharePdf(bytes: bytes, filename: filename);
     } catch (e) {

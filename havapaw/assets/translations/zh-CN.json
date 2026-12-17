@@ -781,5 +781,9 @@
   "emergency_sharing_stopped": "紧急模式已关闭。分享的链接不再显示位置。",
   "emergency_on_title": "{name} 的紧急模式已开启",
   "emergency_on_body": "在“健康”页把实时位置发送给紧急联系人。",
-  "ec_desc": "紧急情况下接收实时位置的人。"
+  "ec_desc": "紧急情况下接收实时位置的人。",
+  "vet_report_preview": "兽医报告",
+  "vet_report_preparing": "正在生成报告...",
+  "vet_report_preview_hint": "先检查报告，再用下方按钮分享或打印。双指缩放。",
+  "try_again": "重试"
 }

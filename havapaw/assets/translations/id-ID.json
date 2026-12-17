@@ -781,5 +781,9 @@
   "emergency_sharing_stopped": "Mode darurat mati. Tautan yang dibagikan tidak lagi menampilkan lokasi.",
   "emergency_on_title": "Mode darurat aktif untuk {name}",
   "emergency_on_body": "Kirim lokasi langsung ke kontak darurat dari tab Kesehatan.",
-  "ec_desc": "Orang yang menerima lokasi langsung saat darurat."
+  "ec_desc": "Orang yang menerima lokasi langsung saat darurat.",
+  "vet_report_preview": "Laporan dokter hewan",
+  "vet_report_preparing": "Menyiapkan laporan...",
+  "vet_report_preview_hint": "Periksa laporan, lalu gunakan tombol di bawah untuk membagikan atau mencetak. Cubit untuk zoom.",
+  "try_again": "Coba lagi"
 }

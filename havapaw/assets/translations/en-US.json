@@ -770,5 +770,9 @@
   "emergency_sharing_stopped": "Emergency mode is off. The shared link has stopped showing the location.",
   "emergency_on_title": "Emergency mode is on for {name}",
   "emergency_on_body": "Send the live location to your emergency contacts from the Health tab.",
-  "ec_desc": "People who get the live location in an emergency."
+  "ec_desc": "People who get the live location in an emergency.",
+  "vet_report_preview": "Vet report",
+  "vet_report_preparing": "Preparing the report...",
+  "vet_report_preview_hint": "Check the report, then use the buttons below to share or print it. Pinch to zoom.",
+  "try_again": "Try again"
 }

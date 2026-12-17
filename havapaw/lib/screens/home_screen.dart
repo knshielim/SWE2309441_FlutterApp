@@ -36,7 +36,7 @@ import 'health_journal_screen.dart';
 import 'alert_history_screen.dart';
 import '../services/notification_service.dart';
 import '../services/alert_history_service.dart';
-import '../services/vet_report_service.dart';
+import 'vet_report_preview_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -696,23 +696,14 @@ class _QuickActions extends StatefulWidget {
 }
 
 class _QuickActionsState extends State<_QuickActions> {
-  bool _makingReport = false;
 
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
+  // Opens a preview of the report; share and print are on that screen
   Future<void> _vetReport() async {
-    setState(() => _makingReport = true);
-    try {
-      await VetReportService.share(widget.pet);
-    } catch (e) {
-      debugPrint('Vet report failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('vet_report_failed'.tr())));
-      }
-    } finally {
-      if (mounted) setState(() => _makingReport = false);
-    }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => VetReportPreviewScreen(pet: widget.pet)));
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -745,7 +736,6 @@ class _QuickActionsState extends State<_QuickActions> {
                 icon: Icons.picture_as_pdf_rounded,
                 label: 'qa_vet_report'.tr(),
                 color: ShortcutColors.rose,
-                busy: _makingReport,
                 onTap: go(_vetReport)),
             ShortcutItem(
                 icon: Icons.notifications_active_rounded,

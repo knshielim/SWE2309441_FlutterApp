@@ -28,7 +28,7 @@ import '../services/baseline_calibration_service.dart';
 import 'health_journal_screen.dart';
 import '../widgets/health_insight_cards.dart';
 import '../models/collar_wear.dart';
-import '../services/vet_report_service.dart';
+import 'vet_report_preview_screen.dart';
 import 'ai_insights_screen.dart';
 import 'collar_connection_screen.dart';
 
@@ -1160,27 +1160,14 @@ class _HealthTools extends StatefulWidget {
 }
 
 class _HealthToolsState extends State<_HealthTools> {
-  bool _busy = false;
 
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
+  // Opens a preview of the report; share and print are on that screen
   Future<void> _share() async {
-    setState(() => _busy = true);
-    try {
-      await VetReportService.share(widget.pet);
-    } catch (e) {
-      debugPrint('Vet report failed: $e');
-      if (mounted) {
-        final detail = e.toString();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          duration: const Duration(seconds: 8),
-          content: Text('${'vet_report_failed'.tr()}\n(${detail.length > 160 ? detail.substring(0, 160) : detail})'),
-        ));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => VetReportPreviewScreen(pet: widget.pet)));
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -1204,7 +1191,6 @@ class _HealthToolsState extends State<_HealthTools> {
         label: 'vet_report'.tr(),
         subtitle: 'tool_report_sub'.tr(),
         color: ShortcutColors.rose,
-        busy: _busy,
         onTap: _share,
       ),
       ShortcutItem(

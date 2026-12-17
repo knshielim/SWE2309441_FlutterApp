@@ -781,5 +781,9 @@
   "emergency_sharing_stopped": "Mod kecemasan dimatikan. Pautan yang dikongsi tidak lagi menunjukkan lokasi.",
   "emergency_on_title": "Mod kecemasan dihidupkan untuk {name}",
   "emergency_on_body": "Hantar lokasi langsung kepada kenalan kecemasan dari tab Kesihatan.",
-  "ec_desc": "Orang yang menerima lokasi langsung semasa kecemasan."
+  "ec_desc": "Orang yang menerima lokasi langsung semasa kecemasan.",
+  "vet_report_preview": "Laporan doktor haiwan",
+  "vet_report_preparing": "Menyediakan laporan...",
+  "vet_report_preview_hint": "Semak laporan, kemudian guna butang di bawah untuk berkongsi atau mencetak. Cubit untuk zum.",
+  "try_again": "Cuba lagi"
 }
