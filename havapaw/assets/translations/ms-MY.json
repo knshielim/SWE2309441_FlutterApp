@@ -795,5 +795,18 @@
   "trends_every_reading": "Menunjukkan setiap bacaan.",
   "trends_averaged_zoom": "Setiap titik ialah purata {min} minit. Zum masuk lagi untuk melihat setiap bacaan.",
   "trends_zoom_in": "Zum masuk",
-  "trends_zoom_out": "Zum keluar"
+  "trends_zoom_out": "Zum keluar",
+  "reminder_times": "Masa peringatan",
+  "reminder_times_hint": "Telefon anda akan mengingatkan anda setiap hari pada masa ini. Ketik satu masa untuk menukarnya.",
+  "reminder_times_hint_weekly": "Telefon anda akan mengingatkan anda seminggu sekali, pada hari yang sama dengan tarikh mula, pada masa ini.",
+  "reminder_times_none": "Tiada peringatan. Tambah masa untuk menerima pemberitahuan apabila tiba masa dos.",
+  "reminder_add_time": "Tambah masa",
+  "reminder_pick_time": "Masa peringatan",
+  "reminder_change_time": "Tukar masa",
+  "reminder_remove_time": "Buang masa",
+  "reminder_none_short": "Tiada peringatan",
+  "reminder_paused": "Peringatan dijeda",
+  "med_reminder_title": "Masa untuk ubat {pet}",
+  "med_reminder_title_nopet": "Masa untuk ubat",
+  "med_reminder_body": "{name} – {dosage}"
 }

@@ -784,5 +784,18 @@
   "trends_every_reading": "Showing every reading.",
   "trends_averaged_zoom": "Each point is the average of {min} minutes. Zoom in further to see every reading.",
   "trends_zoom_in": "Zoom in",
-  "trends_zoom_out": "Zoom out"
+  "trends_zoom_out": "Zoom out",
+  "reminder_times": "Reminder times",
+  "reminder_times_hint": "Your phone will remind you every day at these times. Tap a time to change it.",
+  "reminder_times_hint_weekly": "Your phone will remind you once a week, on the start date's weekday, at these times.",
+  "reminder_times_none": "No reminders. Add a time to get a notification when a dose is due.",
+  "reminder_add_time": "Add time",
+  "reminder_pick_time": "Reminder time",
+  "reminder_change_time": "Change time",
+  "reminder_remove_time": "Remove time",
+  "reminder_none_short": "No reminders set",
+  "reminder_paused": "Reminders paused",
+  "med_reminder_title": "Time for {pet}'s medication",
+  "med_reminder_title_nopet": "Medication time",
+  "med_reminder_body": "{name} – {dosage}"
 }

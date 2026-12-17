@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/medication_reminder_service.dart';
 import '../theme/app_theme.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
@@ -125,7 +126,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             value: _medicationReminders,
             onChanged: (v) {
               setState(() => _medicationReminders = v);
-              _saveSetting('medication_reminders', v);
+              _saveSetting('medication_reminders', v).then((_) => MedicationReminderService.refresh());
             },
           ),
           _NotificationToggle(

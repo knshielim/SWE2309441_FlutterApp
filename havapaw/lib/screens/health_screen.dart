@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -763,6 +764,25 @@ class _MedicationCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text('${medication.dosage} · ${medication.frequency}',
                     style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                const SizedBox(height: 2),
+                Row(children: [
+                  Icon(medication.reminderTimes.isEmpty || !active ? Icons.alarm_off_rounded : Icons.alarm_rounded,
+                      size: 14, color: active ? AppColors.primaryTeal : AppColors.textGrey),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      medication.reminderTimes.isEmpty
+                          ? 'reminder_none_short'.tr()
+                          : !active
+                              ? 'reminder_paused'.tr()
+                              : ([...medication.reminderTimes]..sort()).map(Medication.formatTime).join(' · '),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: active ? AppColors.darkTeal : AppColors.textGrey),
+                    ),
+                  ),
+                ]),
                 if (medication.notes != null && medication.notes!.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(medication.notes!,
@@ -833,8 +853,46 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
   DateTime? _endDate;
   bool _isLoading = false;
   bool _submitted = false;
+  List<int> _times = [];
+  bool _weekly = false;
 
-  final _frequencies = ['once_daily'.tr(), 'twice_daily'.tr(), 'three_times_daily'.tr(), 'every_8_hours'.tr(), 'every_12_hours'.tr(), 'as_needed'.tr(), 'weekly'.tr()];
+  final _frequencies = [for (final k in Medication.frequencyKeys) k.tr()];
+
+  // Picking a frequency suggests reminder times, unless the owner already changed them.
+  void _onFrequency(String? value) {
+    final oldIndex = _frequencies.indexOf(_frequencyCtrl.text);
+    final newIndex = value == null ? -1 : _frequencies.indexOf(value);
+    final oldDefaults = oldIndex < 0 ? <int>[] : Medication.defaultTimesFor(Medication.frequencyKeys[oldIndex]);
+    final untouched = _times.isEmpty || listEquals(_times, oldDefaults);
+    setState(() {
+      _frequencyCtrl.text = value ?? '';
+      if (newIndex >= 0) {
+        final key = Medication.frequencyKeys[newIndex];
+        _weekly = key == 'weekly';
+        if (untouched) _times = Medication.defaultTimesFor(key);
+      }
+    });
+  }
+
+  Future<void> _pickTime({int? index}) async {
+    final current = index == null ? 8 * 60 : _times[index];
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+      helpText: 'reminder_pick_time'.tr(),
+    );
+    if (picked == null || !mounted) return;
+    final minutes = picked.hour * 60 + picked.minute;
+    setState(() {
+      final list = [..._times];
+      if (index == null) {
+        list.add(minutes);
+      } else {
+        list[index] = minutes;
+      }
+      _times = list.toSet().toList()..sort();
+    });
+  }
 
   @override
   void initState() {
@@ -846,6 +904,8 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     _notesCtrl = TextEditingController(text: m?.notes ?? '');
     _startDate = m?.startDate;
     _endDate = m?.endDate;
+    _times = [...?m?.reminderTimes]..sort();
+    _weekly = m?.weekly ?? false;
   }
 
   @override
@@ -876,8 +936,9 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
       notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
       startDate: _startDate ?? DateTime.now(),
       endDate: _endDate,
-      reminderTimes: [],
+      reminderTimes: _times,
       isActive: widget.existingMedication?.isActive ?? true,
+      weekly: _weekly,
     );
     
     try {
@@ -958,8 +1019,47 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
                   prefixIcon: const Icon(Icons.schedule_rounded, color: AppColors.textGrey),
                 ),
                 items: _frequencies.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
-                onChanged: (v) => setState(() => _frequencyCtrl.text = v ?? ''),
+                onChanged: _onFrequency,
                 validator: (v) => v == null || v.isEmpty ? 'v_required'.tr() : null,
+              ),
+              const SizedBox(height: 14),
+
+              // Reminder times
+              Row(children: [
+                const Icon(Icons.alarm_rounded, color: AppColors.textGrey, size: 20),
+                const SizedBox(width: 8),
+                Text('reminder_times'.tr(),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slateDark)),
+              ]),
+              const SizedBox(height: 4),
+              Text(
+                _times.isEmpty
+                    ? 'reminder_times_none'.tr()
+                    : (_weekly ? 'reminder_times_hint_weekly'.tr() : 'reminder_times_hint'.tr()),
+                style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (var i = 0; i < _times.length; i++)
+                    InputChip(
+                      avatar: const Icon(Icons.alarm_rounded, size: 18, color: AppColors.primaryTeal),
+                      label: Text(Medication.formatTime(_times[i]),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      tooltip: 'reminder_change_time'.tr(),
+                      onPressed: () => _pickTime(index: i),
+                      deleteButtonTooltipMessage: 'reminder_remove_time'.tr(),
+                      onDeleted: () => setState(() => _times = [..._times]..removeAt(i)),
+                    ),
+                  if (_times.length < 6)
+                    ActionChip(
+                      avatar: const Icon(Icons.add_rounded, size: 18, color: AppColors.darkTeal),
+                      label: Text('reminder_add_time'.tr()),
+                      onPressed: () => _pickTime(),
+                    ),
+                ],
               ),
               const SizedBox(height: 14),
 

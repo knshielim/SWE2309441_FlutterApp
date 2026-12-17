@@ -14,6 +14,7 @@ import 'services/selected_pet_service.dart';
 import 'services/sound_service.dart';
 import 'services/walk_state_service.dart';
 import 'services/session_monitor.dart';
+import 'services/medication_reminder_service.dart';
 import 'dart:async';
 
 // Starts the app and loads Firebase, language, and saved settings.
@@ -98,7 +99,15 @@ class _AuthWrapperState extends State<AuthWrapper> {
   void initState() {
     super.initState();
     // Separate listener that records sign-outs the user did not ask for
-    _monitor = FirebaseAuth.instance.authStateChanges().listen((u) => SessionMonitor.onAuthState(u?.uid));
+    _monitor = FirebaseAuth.instance.authStateChanges().listen((u) {
+      SessionMonitor.onAuthState(u?.uid);
+      // Keep medication reminders on this phone in step with the signed-in account
+      if (u != null) {
+        MedicationReminderService.watch(u.uid);
+      } else {
+        MedicationReminderService.stop();
+      }
+    });
   }
 
   @override

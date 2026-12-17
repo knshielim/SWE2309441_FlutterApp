@@ -795,5 +795,18 @@
   "trends_every_reading": "Menampilkan setiap pembacaan.",
   "trends_averaged_zoom": "Setiap titik adalah rata-rata {min} menit. Perbesar lagi untuk melihat setiap pembacaan.",
   "trends_zoom_in": "Perbesar",
-  "trends_zoom_out": "Perkecil"
+  "trends_zoom_out": "Perkecil",
+  "reminder_times": "Waktu pengingat",
+  "reminder_times_hint": "Ponsel Anda akan mengingatkan setiap hari pada waktu ini. Ketuk waktu untuk mengubahnya.",
+  "reminder_times_hint_weekly": "Ponsel Anda akan mengingatkan seminggu sekali, pada hari yang sama dengan tanggal mulai, pada waktu ini.",
+  "reminder_times_none": "Tidak ada pengingat. Tambahkan waktu untuk mendapat notifikasi saat dosis tiba.",
+  "reminder_add_time": "Tambah waktu",
+  "reminder_pick_time": "Waktu pengingat",
+  "reminder_change_time": "Ubah waktu",
+  "reminder_remove_time": "Hapus waktu",
+  "reminder_none_short": "Belum ada pengingat",
+  "reminder_paused": "Pengingat dijeda",
+  "med_reminder_title": "Waktunya obat {pet}",
+  "med_reminder_title_nopet": "Waktunya obat",
+  "med_reminder_body": "{name} – {dosage}"
 }

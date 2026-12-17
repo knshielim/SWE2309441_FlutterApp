@@ -795,5 +795,18 @@
   "trends_every_reading": "显示每一次读数。",
   "trends_averaged_zoom": "每个点是 {min} 分钟的平均值。继续放大可查看每一次读数。",
   "trends_zoom_in": "放大",
-  "trends_zoom_out": "缩小"
+  "trends_zoom_out": "缩小",
+  "reminder_times": "提醒时间",
+  "reminder_times_hint": "手机会在每天的这些时间提醒您。点按时间可更改。",
+  "reminder_times_hint_weekly": "手机会每周提醒一次（与开始日期同一天），在这些时间提醒您。",
+  "reminder_times_none": "没有提醒。添加时间后，到服药时间会收到通知。",
+  "reminder_add_time": "添加时间",
+  "reminder_pick_time": "提醒时间",
+  "reminder_change_time": "更改时间",
+  "reminder_remove_time": "删除时间",
+  "reminder_none_short": "未设置提醒",
+  "reminder_paused": "提醒已暂停",
+  "med_reminder_title": "该给 {pet} 用药了",
+  "med_reminder_title_nopet": "用药时间",
+  "med_reminder_body": "{name} – {dosage}"
 }
