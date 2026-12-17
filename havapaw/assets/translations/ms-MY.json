@@ -478,7 +478,7 @@
   "trends_range_recent": "2 jam terakhir",
   "trends_range_week": "7 hari",
   "trends_range_month": "30 hari",
-  "trends_recent_hint": "Setiap bacaan kolar dalam 2 jam terakhir. Ketik satu titik untuk melihat masa dan nilainya.",
+  "trends_recent_hint": "Bacaan kolar dari 2 jam lepas. Ketik satu titik untuk melihat masa dan nilainya, atau ketik Zum masuk untuk melihat dengan lebih dekat.",
   "trends_daily_hint": "Satu nilai sehari untuk {days} hari terakhir. Ketik titik atau bar untuk butiran.",
   "trends_offbody_hidden": "{count} bacaan semasa kolar tidak dipakai disembunyikan.",
   "trends_no_recent": "Tiada bacaan kolar dalam 2 jam terakhir. Pastikan kolar dihidupkan dan bersambung, atau pilih 7 atau 30 hari.",
@@ -785,5 +785,15 @@
   "vet_report_preview": "Laporan doktor haiwan",
   "vet_report_preparing": "Menyediakan laporan...",
   "vet_report_preview_hint": "Semak laporan, kemudian guna butang di bawah untuk berkongsi atau mencetak. Cubit untuk zum.",
-  "try_again": "Cuba lagi"
+  "try_again": "Cuba lagi",
+  "trends_avg_of": "Purata {count} bacaan",
+  "trends_averaged_note": "Supaya carta mudah dibaca, setiap titik ialah purata bacaan selama {min} minit.",
+  "trends_zoom_button": "Zum masuk",
+  "trends_zoom_hint": "Gunakan + dan − atau seret pemegang gelangsar untuk zum. Ketik carta untuk melihat masa dan nilai yang tepat. Pusingkan telefon untuk carta yang lebih lebar.",
+  "trends_showing": "Menunjukkan {from} – {to}",
+  "trends_reset_zoom": "Tunjuk semua",
+  "trends_every_reading": "Menunjukkan setiap bacaan.",
+  "trends_averaged_zoom": "Setiap titik ialah purata {min} minit. Zum masuk lagi untuk melihat setiap bacaan.",
+  "trends_zoom_in": "Zum masuk",
+  "trends_zoom_out": "Zum keluar"
 }

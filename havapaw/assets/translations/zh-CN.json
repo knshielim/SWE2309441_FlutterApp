@@ -478,7 +478,7 @@
   "trends_range_recent": "最近 2 小时",
   "trends_range_week": "7 天",
   "trends_range_month": "30 天",
-  "trends_recent_hint": "最近 2 小时内的每条项圈读数。点按数据点可查看时间和数值。",
+  "trends_recent_hint": "过去 2 小时的项圈读数。点按某个点可查看时间和数值，或点按“放大”仔细查看。",
   "trends_daily_hint": "最近 {days} 天每天一个数值。点按数据点或柱形查看详情。",
   "trends_offbody_hidden": "已隐藏 {count} 条未佩戴项圈时的读数。",
   "trends_no_recent": "最近 2 小时没有项圈读数。请确认项圈已开启并联网，或选择 7 天或 30 天。",
@@ -785,5 +785,15 @@
   "vet_report_preview": "兽医报告",
   "vet_report_preparing": "正在生成报告...",
   "vet_report_preview_hint": "先检查报告，再用下方按钮分享或打印。双指缩放。",
-  "try_again": "重试"
+  "try_again": "重试",
+  "trends_avg_of": "{count} 次读数的平均值",
+  "trends_averaged_note": "为便于阅读，每个点是 {min} 分钟内读数的平均值。",
+  "trends_zoom_button": "放大",
+  "trends_zoom_hint": "使用 + 和 − 或拖动滑块两端来缩放。点按图表可查看准确的时间和数值。横置手机可获得更宽的图表。",
+  "trends_showing": "显示 {from} – {to}",
+  "trends_reset_zoom": "显示全部",
+  "trends_every_reading": "显示每一次读数。",
+  "trends_averaged_zoom": "每个点是 {min} 分钟的平均值。继续放大可查看每一次读数。",
+  "trends_zoom_in": "放大",
+  "trends_zoom_out": "缩小"
 }

@@ -467,7 +467,7 @@
   "trends_range_recent": "Last 2 hours",
   "trends_range_week": "7 days",
   "trends_range_month": "30 days",
-  "trends_recent_hint": "Every collar reading from the last 2 hours. Tap a point to see its time and value.",
+  "trends_recent_hint": "Collar readings from the last 2 hours. Tap a point to see its time and value, or tap Zoom in for a closer look.",
   "trends_daily_hint": "One value per day for the last {days} days. Tap a point or bar for details.",
   "trends_offbody_hidden": "{count} readings taken while the collar was off are hidden.",
   "trends_no_recent": "No collar readings in the last 2 hours. Make sure the collar is switched on and connected, or choose 7 or 30 days.",
@@ -774,5 +774,15 @@
   "vet_report_preview": "Vet report",
   "vet_report_preparing": "Preparing the report...",
   "vet_report_preview_hint": "Check the report, then use the buttons below to share or print it. Pinch to zoom.",
-  "try_again": "Try again"
+  "try_again": "Try again",
+  "trends_avg_of": "Average of {count} readings",
+  "trends_averaged_note": "To keep the chart easy to read, each point is the average of {min} minutes of readings.",
+  "trends_zoom_button": "Zoom in",
+  "trends_zoom_hint": "Use + and − or drag the slider handles to zoom. Tap the chart to see the exact time and value. Turn your phone sideways for a wider chart.",
+  "trends_showing": "Showing {from} – {to}",
+  "trends_reset_zoom": "Show all",
+  "trends_every_reading": "Showing every reading.",
+  "trends_averaged_zoom": "Each point is the average of {min} minutes. Zoom in further to see every reading.",
+  "trends_zoom_in": "Zoom in",
+  "trends_zoom_out": "Zoom out"
 }

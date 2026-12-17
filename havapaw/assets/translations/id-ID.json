@@ -478,7 +478,7 @@
   "trends_range_recent": "2 jam terakhir",
   "trends_range_week": "7 hari",
   "trends_range_month": "30 hari",
-  "trends_recent_hint": "Setiap pembacaan kalung dalam 2 jam terakhir. Ketuk titik untuk melihat waktu dan nilainya.",
+  "trends_recent_hint": "Pembacaan kalung dari 2 jam terakhir. Ketuk sebuah titik untuk melihat waktu dan nilainya, atau ketuk Perbesar untuk melihat lebih dekat.",
   "trends_daily_hint": "Satu nilai per hari untuk {days} hari terakhir. Ketuk titik atau batang untuk detail.",
   "trends_offbody_hidden": "{count} pembacaan saat kalung tidak dipakai disembunyikan.",
   "trends_no_recent": "Tidak ada pembacaan kalung dalam 2 jam terakhir. Pastikan kalung menyala dan terhubung, atau pilih 7 atau 30 hari.",
@@ -785,5 +785,15 @@
   "vet_report_preview": "Laporan dokter hewan",
   "vet_report_preparing": "Menyiapkan laporan...",
   "vet_report_preview_hint": "Periksa laporan, lalu gunakan tombol di bawah untuk membagikan atau mencetak. Cubit untuk zoom.",
-  "try_again": "Coba lagi"
+  "try_again": "Coba lagi",
+  "trends_avg_of": "Rata-rata dari {count} pembacaan",
+  "trends_averaged_note": "Agar grafik mudah dibaca, setiap titik adalah rata-rata pembacaan selama {min} menit.",
+  "trends_zoom_button": "Perbesar",
+  "trends_zoom_hint": "Gunakan + dan − atau geser pegangan slider untuk memperbesar. Ketuk grafik untuk melihat waktu dan nilai yang tepat. Miringkan ponsel untuk grafik yang lebih lebar.",
+  "trends_showing": "Menampilkan {from} – {to}",
+  "trends_reset_zoom": "Tampilkan semua",
+  "trends_every_reading": "Menampilkan setiap pembacaan.",
+  "trends_averaged_zoom": "Setiap titik adalah rata-rata {min} menit. Perbesar lagi untuk melihat setiap pembacaan.",
+  "trends_zoom_in": "Perbesar",
+  "trends_zoom_out": "Perkecil"
 }
