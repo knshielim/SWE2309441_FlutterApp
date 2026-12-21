@@ -24,6 +24,11 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await EasyLocalization.ensureInitialized();
 
+  // Sign-in history: whether this start found a saved sign-in
+  await SessionMonitor.log(FirebaseAuth.instance.currentUser == null
+      ? 'App started: no saved sign-in on this phone'
+      : 'App started: still signed in');
+
   await NotificationService.initialize();
   await SelectedPetService.loadSelectedPetId();
   await WalkStateService.loadWalkState();
@@ -107,6 +112,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
       } else {
         MedicationReminderService.stop();
       }
+    }, onError: (Object e) {
+      // A sign-in stream error is not a sign-out: the user stays signed in
+      debugPrint('Auth stream error: $e');
+      SessionMonitor.log('Sign-in check failed: $e');
     });
   }
 
@@ -122,7 +131,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
       stream: _authChanges,
       initialData: FirebaseAuth.instance.currentUser,
       builder: (context, snapshot) {
-        final user = snapshot.data;
+        // If the sign-in stream reports an error, snapshot.data becomes null even though
+        // the user is still signed in. Falling back to currentUser keeps them in the app
+        // instead of showing the login page; after a real sign-out currentUser is null too.
+        final user = snapshot.data ?? FirebaseAuth.instance.currentUser;
         if (user == null) return const LoginScreen();
         return ConsentGate(key: ValueKey(user.uid));
       },

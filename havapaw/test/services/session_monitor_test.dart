@@ -31,4 +31,24 @@ void main() {
     await SessionMonitor.onAuthState('u1', now: t.add(const Duration(hours: 2, seconds: 2)));
     expect(await SessionMonitor.unexpectedSignOutTime(), isNull);
   });
+
+  test('the sign-in history records what happened, newest first', () async {
+    final t = DateTime(2026, 12, 21, 9, 0);
+    await SessionMonitor.onAuthState('u1', now: t);
+    await SessionMonitor.onAuthState(null, now: t.add(const Duration(hours: 1)));
+    final h = await SessionMonitor.history();
+    expect(h.map((e) => e.$2), ['Signed out by Firebase (Log out was not pressed)', 'Signed in']);
+    expect(SessionMonitor.unexpected.value, t.add(const Duration(hours: 1)));
+    await SessionMonitor.clearUnexpected();
+    expect(SessionMonitor.unexpected.value, isNull);
+  });
+
+  test('the history keeps only the newest entries', () async {
+    for (var i = 0; i < SessionMonitor.maxLogEntries + 5; i++) {
+      await SessionMonitor.log('e$i');
+    }
+    final h = await SessionMonitor.history();
+    expect(h.length, SessionMonitor.maxLogEntries);
+    expect(h.first.$2, 'e${SessionMonitor.maxLogEntries + 4}');
+  });
 }

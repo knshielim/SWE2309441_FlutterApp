@@ -842,5 +842,8 @@
   "tour_profile_body": "Buka Profil untuk mengurus haiwan anda dan aplikasi.",
   "tour_profile_points": "Ubah butiran haiwan anda dan sambungkan kolar.\nTambah kenalan kecemasan dan pilih pemberitahuan yang anda mahu.\nFAQ menjawab soalan biasa.",
   "send_last_location_desc": "Hantar kedudukan terakhir {name} kepada kenalan kecemasan anda. Ketik SMS atau WhatsApp, kemudian tekan hantar.",
-  "live_link_unavailable": "Pautan lokasi langsung tidak dapat dibuat, jadi kedudukan terakhir dihantar sebagai ganti. Jika ini berulang, peraturan pelayan mungkin belum dilaksanakan. (Sebab: {code})"
+  "live_link_unavailable": "Pautan lokasi langsung tidak dapat dibuat, jadi kedudukan terakhir dihantar sebagai ganti. Jika ini berulang, peraturan pelayan mungkin belum dilaksanakan. (Sebab: {code})",
+  "signin_history": "Sejarah log masuk pada telefon ini",
+  "signin_history_button": "Kenapa saya dilog keluar?",
+  "signin_history_empty": "Belum ada rekod."
 }

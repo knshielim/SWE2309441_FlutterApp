@@ -831,5 +831,8 @@
   "tour_profile_body": "Open Profile to manage your pet and the app.",
   "tour_profile_points": "Edit your pet's details and connect the collar.\nAdd emergency contacts and choose which notifications you get.\nThe FAQ answers common questions.",
   "send_last_location_desc": "Send {name}'s last known position to your emergency contacts. Tap SMS or WhatsApp, then press send.",
-  "live_link_unavailable": "The live-location link could not be created, so the last known position is sent instead. If this keeps happening, the server rules may not be deployed yet. (Reason: {code})"
+  "live_link_unavailable": "The live-location link could not be created, so the last known position is sent instead. If this keeps happening, the server rules may not be deployed yet. (Reason: {code})",
+  "signin_history": "Sign-in history on this phone",
+  "signin_history_button": "Why was I signed out?",
+  "signin_history_empty": "Nothing recorded yet."
 }

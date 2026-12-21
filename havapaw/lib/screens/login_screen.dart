@@ -27,6 +27,41 @@ class _LoginScreenState extends State<LoginScreen> {
     SessionMonitor.unexpectedSignOutTime().then((at) {
       if (mounted && at != null) setState(() => _signedOutAt = at);
     });
+    // The record may be saved a moment after this page opens
+    SessionMonitor.unexpected.addListener(_onUnexpected);
+  }
+
+  void _onUnexpected() {
+    if (mounted) setState(() => _signedOutAt = SessionMonitor.unexpected.value);
+  }
+
+  // Shows this phone's sign-in history, to find out why the app went back to sign-in.
+  Future<void> _showHistory() async {
+    final items = await SessionMonitor.history();
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('signin_history'.tr()),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: items.isEmpty
+              ? Text('signin_history_empty'.tr())
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final (t, e) in items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text('${DateFormat('d MMM HH:mm:ss').format(t)}  $e',
+                            style: const TextStyle(fontSize: 12.5)),
+                      ),
+                  ],
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('ok'.tr()))],
+      ),
+    );
   }
   final _formKey = GlobalKey<FormState>();
 
@@ -135,6 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    SessionMonitor.unexpected.removeListener(_onUnexpected);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -459,6 +495,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: _showHistory,
+                          child: Text(
+                            'signin_history_button'.tr(),
+                            style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                          ),
+                        ),
                       ),
                     ],
                   ),
