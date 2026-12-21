@@ -1,6 +1,9 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../services/health_intelligence_service.dart';
+import '../models/ml_explanation.dart';
+import '../models/alert_explanation.dart';
 import '../theme/app_theme.dart';
 import '../services/collar_data_service.dart';
 import '../services/daily_summary_service.dart';
@@ -387,6 +390,16 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                         result: _mlResult!,
                         petName: _pet?.name ?? 'Your pet',
                         calibration: _calibration,
+                        factors: _pet == null || _latestReading == null
+                            ? const []
+                            : AlertExplanation.build(
+                                _latestReading!,
+                                _pet!,
+                                hrBaseline: _calibration == null || _calibration!.usedFallback
+                                    ? null
+                                    : _calibration!.hrBaseline,
+                                activityRatio: HealthIntelligenceService.activityRatioFromSummaries(_summaries),
+                              ),
                       ),
                     ),
                 ],
@@ -400,11 +413,13 @@ class _MLPredictionCard extends StatelessWidget {
   final MLClassificationResult result;
   final String petName;
   final CalibratedBaseline? calibration;
+  final List<ExplanationFactor> factors;
 
   const _MLPredictionCard({
     required this.result,
     required this.petName,
     this.calibration,
+    this.factors = const [],
   });
 
   (Color, IconData, String) _stateStyle(
@@ -441,7 +456,14 @@ class _MLPredictionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon, label) = _stateStyle(context, result.state);
+    final ml = MlExplanation.from(result.state, factors);
+    var (color, icon, label) = _stateStyle(context, result.state);
+    // A quiet day with normal vital signs is not shown in alarm red
+    if (ml.softened) color = AppColors.amber;
+    final explanation = ml.key.tr(namedArgs: {
+      'pet': petName,
+      'items': MlExplanation.flaggedVitals(factors).map((k) => k.tr().toLowerCase()).join(', '),
+    });
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -515,7 +537,17 @@ class _MLPredictionCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(explanation, style: const TextStyle(fontSize: 12.5, color: AppColors.slateDark, height: 1.35)),
+          ),
+          const SizedBox(height: 14),
           ...PetActivityState.values.map((state) {
             final prob = result.allProbabilities[state] ?? 0.0;
             final (stateColor, _, stateLabel) = _stateStyle(context, state);

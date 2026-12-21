@@ -13,6 +13,7 @@ import '../models/pet.dart';
 import 'settings_screen.dart';
 import 'about_screen.dart';
 import 'faq_screen.dart';
+import 'app_tour_screen.dart';
 import 'collar_connection_screen.dart';
 import 'notification_settings_screen.dart';
 import 'emergency_contacts_screen.dart';
@@ -177,6 +178,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: 'notif_settings_desc'.tr(),
                           color: ShortcutColors.amber,
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+                        ),
+                        ShortcutItem(
+                          icon: Icons.school_rounded,
+                          label: 'app_tour'.tr(),
+                          subtitle: 'app_tour_desc'.tr(),
+                          color: ShortcutColors.indigo,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(fullscreenDialog: true, builder: (_) => const AppTourScreen()),
+                          ),
                         ),
                         ShortcutItem(
                           icon: Icons.help_rounded,

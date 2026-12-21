@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../models/activity_goal.dart';
 import '../models/alert_explanation.dart';
+import '../models/ml_explanation.dart';
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/heat_risk.dart';
@@ -101,19 +102,20 @@ class WhyStatusCard extends StatelessWidget {
               builder: (context, snap) {
                 final r = snap.data;
                 if (r == null) return const SizedBox.shrink();
+                final ml = MlExplanation.from(r.state, factors);
+                final items = MlExplanation.flaggedVitals(factors).map((k) => k.tr().toLowerCase()).join(', ');
+                final concern = ml.tone == MlTone.concern;
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.memory_rounded, size: 16, color: AppColors.primaryTeal),
+                      Icon(Icons.memory_rounded, size: 16, color: concern ? AppColors.alertRed : AppColors.primaryTeal),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'why_ml'.tr(namedArgs: {
-                            'state': 'state_${r.state.name}'.tr(),
-                            'confidence': '${(r.confidence * 100).round()}%',
-                          }),
-                          style: const TextStyle(fontSize: 12.5, color: AppColors.slateDark),
+                          ml.key.tr(namedArgs: {'pet': pet.name, 'items': items}),
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.slateDark, height: 1.35),
                         ),
                       ),
                     ],

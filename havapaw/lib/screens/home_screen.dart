@@ -37,6 +37,7 @@ import 'alert_history_screen.dart';
 import '../services/notification_service.dart';
 import '../services/alert_history_service.dart';
 import 'vet_report_preview_screen.dart';
+import 'app_tour_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -68,7 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
     // A tapped alert notification opens that alert straight away
     NotificationService.pendingAlert.addListener(_openTappedAlert);
     HomeScreen.tabRequest.addListener(_switchTab);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openTappedAlert());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openTappedAlert();
+      // First time on this phone: a short tour of where everything is
+      if (NotificationService.pendingAlert.value == null) AppTourScreen.showIfFirstTime(context);
+    });
   }
 
   // Shows the right tab underneath (Map for location alerts, Health for the rest)
@@ -129,6 +134,29 @@ class _HomeTab extends StatefulWidget {
 class _HomeTabState extends State<_HomeTab> {
   final _user = FirebaseAuth.instance.currentUser;
   final MapController _mapController = MapController();
+  // Home map preview: street level by default, and the owner's own zoom is kept
+  static const double _homeMapZoom = 17;
+  double _homeZoom = _homeMapZoom;
+  LatLng? _lastPetCenter;
+
+  void _zoomHomeMap(double delta) {
+    try {
+      final cam = _mapController.camera;
+      _homeZoom = (cam.zoom + delta).clamp(4.0, 19.0);
+      _mapController.move(cam.center, _homeZoom);
+    } catch (e) {
+      debugPrint('Home map: $e');
+    }
+  }
+
+  void _centreHomeMap(LatLng point) {
+    _homeZoom = _homeMapZoom;
+    try {
+      _mapController.move(point, _homeZoom);
+    } catch (e) {
+      debugPrint('Home map: $e');
+    }
+  }
   Position? _currentPosition;
 
   @override
@@ -315,21 +343,30 @@ class _HomeTabState extends State<_HomeTab> {
                               double mapZoom = kDefaultMapZoom;
                               if (hasPetLocation) {
                                 mapCenter = petLocation;
-                                mapZoom = 14;
-                                // Move map to pet location
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                  _mapController.move(petLocation, 14);
-                                });
+                                mapZoom = _homeZoom;
+                                // Follow the pet when it moves, keeping the owner's zoom level
+                                if (petLocation != _lastPetCenter) {
+                                  _lastPetCenter = petLocation;
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    if (!mounted) return;
+                                    try {
+                                      _mapController.move(petLocation, _homeZoom);
+                                    } catch (_) {}
+                                  });
+                                }
                               } else if (hasUserLocation) {
                                 mapCenter = LatLng(_currentPosition!.latitude, _currentPosition!.longitude);
-                                mapZoom = 14;
+                                mapZoom = 16;
                               } else if (geofences.isNotEmpty) {
                                 final geofence = geofences.first;
                                 if (geofence.latitude.isFinite && geofence.longitude.isFinite) {
                                   mapCenter = LatLng(geofence.latitude, geofence.longitude);
-                                  mapZoom = 14;
+                                  mapZoom = 16;
                                 }
                               }
+                              final focus = hasPetLocation
+                                  ? petLocation
+                                  : (hasUserLocation ? mapCenter : null);
 
                               return ValueListenableBuilder<bool>(
                                 valueListenable: WalkStateService.notifier,
@@ -407,19 +444,25 @@ class _HomeTabState extends State<_HomeTab> {
                                       ),
                                   const SizedBox(height: 12),
                                   SizedBox(
-                                    height: 150,
+                                    height: 190,
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(12),
-                                      child: FlutterMap(
+                                      child: Stack(
+                                        children: [
+                                      FlutterMap(
                                         mapController: _mapController,
                                         options: MapOptions(
                                           initialCenter: mapCenter,
                                           initialZoom: mapZoom,
                                           minZoom: 4,
-                                          maxZoom: 18,
+                                          maxZoom: 19,
+                                          // Pinch or double-tap to zoom; dragging is left to the page scroll
                                           interactionOptions: const InteractionOptions(
-                                            flags: InteractiveFlag.none,
+                                            flags: InteractiveFlag.pinchZoom | InteractiveFlag.doubleTapZoom,
                                           ),
+                                          onPositionChanged: (camera, hasGesture) {
+                                            if (hasGesture) _homeZoom = camera.zoom;
+                                          },
                                         ),
                                         children: [
                                           TileLayer(
@@ -460,6 +503,35 @@ class _HomeTabState extends State<_HomeTab> {
                                               ),
                                             ],
                                           ),
+                                        ],
+                                      ),
+                                      Positioned(
+                                        right: 8,
+                                        top: 8,
+                                        child: Column(
+                                          children: [
+                                            _MapButton(
+                                              icon: Icons.add_rounded,
+                                              tooltip: 'map_zoom_in'.tr(),
+                                              onTap: () => _zoomHomeMap(1),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            _MapButton(
+                                              icon: Icons.remove_rounded,
+                                              tooltip: 'map_zoom_out'.tr(),
+                                              onTap: () => _zoomHomeMap(-1),
+                                            ),
+                                            if (focus != null) ...[
+                                              const SizedBox(height: 6),
+                                              _MapButton(
+                                                icon: Icons.my_location_rounded,
+                                                tooltip: 'map_centre_pet'.tr(),
+                                                onTap: () => _centreHomeMap(focus),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
                                         ],
                                       ),
                                     ),
@@ -950,6 +1022,35 @@ class _StatCard extends StatelessWidget {
             Text(unit, style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
             Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.w500)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// Small round button on the home map preview (zoom in / out / centre)
+class _MapButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _MapButton({required this.icon, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white,
+        shape: const CircleBorder(),
+        elevation: 2,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Icon(icon, size: 20, color: AppColors.slateDark),
+          ),
         ),
       ),
     );
