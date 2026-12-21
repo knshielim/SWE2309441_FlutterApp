@@ -95,4 +95,11 @@ function renderEndedPage() {
 <div class="card"><p>The owner has switched emergency mode off, so this pet's location is no longer shared.</p></div>`);
 }
 
-module.exports = { isValidToken, pickPosition, renderLivePage, renderEndedPage, escapeHtml, timeAgo };
+// A link is live only while its share is active AND the pet still points at this
+// token. Turning emergency mode off removes the token from the pet, so sharing
+// stops even if marking the share inactive failed.
+function isShareLive(share, pet, token) {
+  return Boolean(share && share.active === true && pet && pet.emergencyShareToken === token);
+}
+
+module.exports = { isValidToken, isShareLive, pickPosition, renderLivePage, renderEndedPage, escapeHtml, timeAgo };

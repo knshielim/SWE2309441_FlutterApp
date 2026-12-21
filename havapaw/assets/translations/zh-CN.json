@@ -840,5 +840,7 @@
   "tour_vet_points": "它是首页的第一个快捷按钮。\n它的建议仅供参考，不能代替真正的兽医。",
   "tour_profile_title": "个人资料和设置",
   "tour_profile_body": "打开个人资料管理宠物和应用。",
-  "tour_profile_points": "编辑宠物资料并连接项圈。\n添加紧急联系人，选择要接收的通知。\n常见问题解答常见疑问。"
+  "tour_profile_points": "编辑宠物资料并连接项圈。\n添加紧急联系人，选择要接收的通知。\n常见问题解答常见疑问。",
+  "send_last_location_desc": "将 {name} 的最后已知位置发送给您的紧急联系人。点按短信或 WhatsApp，然后按发送。",
+  "live_link_unavailable": "无法创建实时位置链接，因此改为发送最后已知位置。如果反复出现，可能是服务器规则尚未部署。（原因：{code}）"
 }

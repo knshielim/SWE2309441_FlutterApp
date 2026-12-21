@@ -104,7 +104,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('emergency_sharing_stopped'.tr())));
         }
       } else {
-        await EmergencyModeService.activateEmergencyMode(
+        final linkOk = await EmergencyModeService.activateEmergencyMode(
           petId: widget.petId,
           level: EmergencyLevel.warning,
           currentData: widget.latestReading,
@@ -115,6 +115,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
           body: 'emergency_on_body'.tr(),
         );
         await _loadLocation();
+        if (!linkOk) debugPrint('Emergency mode: on without a live link; the last position will be shared');
         // Straight to telling the emergency contacts
         if (mounted) await showEmergencyShareSheet(context, petId: widget.petId, petName: widget.pet.name);
       }

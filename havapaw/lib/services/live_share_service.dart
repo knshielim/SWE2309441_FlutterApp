@@ -62,10 +62,15 @@ class LiveShareService {
     if (pet == null) return;
     final token = await currentToken(petId);
     if (token != null) {
-      await _db.collection('liveShares').doc(token).update({
-        'active': false,
-        'endedAt': FieldValue.serverTimestamp(),
-      });
+      try {
+        await _db.collection('liveShares').doc(token).update({
+          'active': false,
+          'endedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        // Removing the token from the pet below still ends the link (the page checks it)
+        debugPrint('LiveShare: could not mark the share ended: $e');
+      }
     }
     await pet.update({'emergencyShareToken': FieldValue.delete()});
   }

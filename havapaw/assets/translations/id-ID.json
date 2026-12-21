@@ -840,5 +840,7 @@
   "tour_vet_points": "Ada di pintasan pertama di Beranda.\nSarannya hanya panduan dan tidak menggantikan dokter hewan sungguhan.",
   "tour_profile_title": "Profil dan pengaturan",
   "tour_profile_body": "Buka Profil untuk mengelola hewan Anda dan aplikasi.",
-  "tour_profile_points": "Ubah data hewan Anda dan hubungkan kalung.\nTambahkan kontak darurat dan pilih notifikasi yang Anda terima.\nFAQ menjawab pertanyaan umum."
+  "tour_profile_points": "Ubah data hewan Anda dan hubungkan kalung.\nTambahkan kontak darurat dan pilih notifikasi yang Anda terima.\nFAQ menjawab pertanyaan umum.",
+  "send_last_location_desc": "Kirim posisi terakhir {name} ke kontak darurat Anda. Ketuk SMS atau WhatsApp, lalu tekan kirim.",
+  "live_link_unavailable": "Tautan lokasi langsung tidak dapat dibuat, jadi posisi terakhir dikirim sebagai gantinya. Jika terus terjadi, aturan server mungkin belum diterapkan. (Alasan: {code})"
 }

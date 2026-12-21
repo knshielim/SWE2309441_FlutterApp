@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 import 'live_share_service.dart';
 
@@ -39,7 +40,9 @@ class EmergencyModeService {
   }
 
   /// Turns emergency mode on. Throws if it could not be saved.
-  static Future<void> activateEmergencyMode({
+  /// Returns false when emergency mode is on but the live-location link could not be
+  /// created (the share sheet then sends the last known position instead).
+  static Future<bool> activateEmergencyMode({
     required String petId,
     required EmergencyLevel level,
     required CollarData? currentData,
@@ -59,14 +62,21 @@ class EmergencyModeService {
           'timestamp': currentData.timestamp.toIso8601String(),
         },
     });
-    await LiveShareService.start(petId: petId, petName: petName);
+    try {
+      await LiveShareService.start(petId: petId, petName: petName);
+      return true;
+    } catch (e) {
+      debugPrint('Emergency mode is on, but the live link failed: $e');
+      return false;
+    }
   }
 
   /// Turns emergency mode off. Throws if it could not be saved.
   static Future<void> deactivateEmergencyMode(String petId) async {
     final doc = _petDoc(petId);
     if (doc == null) throw StateError('not_signed_in');
-    // End the link first, so contacts stop seeing the location
+    // End the link first, so contacts stop seeing the location. If that fails the
+    // owner must know, so the error is passed on and emergency mode stays on.
     await LiveShareService.stop(petId);
     await doc.update({
       'emergencyMode': false,

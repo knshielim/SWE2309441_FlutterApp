@@ -38,3 +38,14 @@ test("live page links to a map at the position and escapes the pet name", () => 
 test("ended page says sharing has stopped", () => {
   assert.ok(ls.renderEndedPage().includes("Location sharing has ended"));
 });
+
+test("link stops when the share is inactive or the pet no longer has this token", () => {
+  const t = "a".repeat(32);
+  const share = { active: true, uid: "u", petId: "p" };
+  assert.ok(ls.isShareLive(share, { emergencyShareToken: t }, t));
+  assert.ok(!ls.isShareLive({ ...share, active: false }, { emergencyShareToken: t }, t));
+  assert.ok(!ls.isShareLive(share, {}, t));
+  assert.ok(!ls.isShareLive(share, { emergencyShareToken: "b".repeat(32) }, t));
+  assert.ok(!ls.isShareLive(share, null, t));
+  assert.ok(!ls.isShareLive(null, { emergencyShareToken: t }, t));
+});

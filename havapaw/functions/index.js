@@ -513,11 +513,14 @@ exports.liveLocation = onRequest(
     }
     try {
       const snap = await db.collection("liveShares").doc(token).get();
-      if (!snap.exists || snap.get("active") !== true) {
+      const share = snap.exists ? snap.data() : null;
+      const pet = share
+        ? await db.collection("users").doc(share.uid).collection("pets").doc(share.petId).get()
+        : null;
+      if (!liveShare.isShareLive(share, pet && pet.exists ? pet.data() : null, token)) {
         res.status(410).send(liveShare.renderEndedPage());
         return;
       }
-      const share = snap.data();
       const readings = await db.collection("users").doc(share.uid).collection("collarData")
         .where("petId", "==", share.petId)
         .orderBy("timestamp", "desc")

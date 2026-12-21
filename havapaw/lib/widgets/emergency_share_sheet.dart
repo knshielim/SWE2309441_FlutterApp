@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../screens/emergency_contacts_screen.dart';
 import '../services/emergency_contacts_service.dart';
+import '../services/emergency_mode_service.dart';
 import '../services/live_share_service.dart';
 import '../theme/app_theme.dart';
 
@@ -20,37 +23,80 @@ Uri smsUri(EmergencyContact c, String message) =>
 Uri whatsappUri(EmergencyContact c, String message) =>
     Uri.parse('https://wa.me/${c.whatsappNumber}?text=${Uri.encodeComponent(message)}');
 
-/// Opens the sheet that sends the live-location link to the owner's emergency contacts.
-/// Starts sharing first if it is not running yet.
-Future<void> showEmergencyShareSheet(BuildContext context, {required String petId, required String petName}) async {
-  String token;
+/// Short reason for a failed Firebase call, e.g. "permission-denied".
+String _errorCode(Object e) => e is FirebaseException ? e.code : e.runtimeType.toString();
+
+/// The pet's last known position for the fallback message: the collar's last
+/// GPS fix, otherwise this phone's position. Null when neither is available.
+Future<PetLocation?> _fallbackLocation(String petId) async {
   try {
-    token = await LiveShareService.currentToken(petId) ?? await LiveShareService.start(petId: petId, petName: petName);
+    final collar = await EmergencyModeService.findLastKnownLocation(petId);
+    if (collar != null) return collar;
   } catch (e) {
-    debugPrint('LiveShare: $e');
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('emergency_error'.tr())));
-    }
-    return;
+    debugPrint('LiveShare: collar position failed: $e');
   }
-  // The phone's position stands in until the collar has a GPS fix
-  unawaited(LiveShareService.savePhonePosition(token));
+  try {
+    if (!await Geolocator.isLocationServiceEnabled()) return null;
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return null;
+    final p = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+      timeLimit: const Duration(seconds: 15),
+    );
+    return PetLocation(p.latitude, p.longitude, DateTime.now());
+  } catch (e) {
+    debugPrint('LiveShare: phone position failed: $e');
+    return null;
+  }
+}
+
+/// Opens the sheet that sends the live-location link to the owner's emergency contacts.
+/// Starts sharing first if it is not running yet. If the live link cannot be created
+/// (no internet, or the server rules are not deployed), the last known position is
+/// sent instead, so the owner can always tell their contacts where the pet is.
+Future<void> showEmergencyShareSheet(BuildContext context, {required String petId, required String petName}) async {
+  String message;
+  String? problem;
+  try {
+    final token =
+        await LiveShareService.currentToken(petId) ?? await LiveShareService.start(petId: petId, petName: petName);
+    // The phone's position stands in until the collar has a GPS fix
+    unawaited(LiveShareService.savePhonePosition(token));
+    message = emergencyMessage(petName, LiveShareService.urlFor(token));
+  } catch (e) {
+    debugPrint('LiveShare: live link failed: $e');
+    problem = _errorCode(e);
+    final loc = await _fallbackLocation(petId);
+    if (!context.mounted) return;
+    if (loc == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('emergency_no_gps'.tr())));
+      return;
+    }
+    message = 'emergency_share_message'.tr(namedArgs: {
+      'name': petName,
+      'time': DateFormat('d MMM, HH:mm').format(loc.time.toLocal()),
+      'url': loc.mapsUrl,
+    });
+  }
   if (!context.mounted) return;
-  final url = LiveShareService.urlFor(token);
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: AppColors.cardWhite,
-    builder: (_) => _ShareSheet(petName: petName, url: url),
+    builder: (_) => _ShareSheet(petName: petName, message: message, problem: problem),
   );
 }
 
 class _ShareSheet extends StatelessWidget {
   final String petName;
-  final String url;
+  final String message;
 
-  const _ShareSheet({required this.petName, required this.url});
+  /// Set when the live link failed and the last known position is sent instead.
+  final String? problem;
+
+  const _ShareSheet({required this.petName, required this.message, this.problem});
 
   Future<void> _open(BuildContext context, Uri uri) async {
     var ok = false;
@@ -66,7 +112,6 @@ class _ShareSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = emergencyMessage(petName, url);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -81,8 +126,26 @@ class _ShareSheet extends StatelessWidget {
                 Text('send_live_location'.tr(),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.slateDark)),
                 const SizedBox(height: 6),
-                Text('send_live_location_desc'.tr(namedArgs: {'name': petName}),
+                Text(
+                    problem == null
+                        ? 'send_live_location_desc'.tr(namedArgs: {'name': petName})
+                        : 'send_last_location_desc'.tr(namedArgs: {'name': petName}),
                     style: const TextStyle(fontSize: 13, color: AppColors.textGrey, height: 1.4)),
+                if (problem != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.amber.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'live_link_unavailable'.tr(namedArgs: {'code': problem!}),
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.slateDark, height: 1.4),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 if (snap.hasData && contacts.isEmpty)
                   Container(
