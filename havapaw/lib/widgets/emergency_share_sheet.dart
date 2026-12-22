@@ -200,45 +200,59 @@ class _ShareSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => const EmergencyContactsScreen())),
-                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                        label: Text(contacts.isEmpty ? 'ec_add'.tr() : 'emergency_contacts'.tr()),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primaryTeal,
-                          side: const BorderSide(color: AppColors.primaryTeal),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await Clipboard.setData(ClipboardData(text: message));
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text('emergency_copied_body'.tr())));
-                          }
-                        },
-                        icon: const Icon(Icons.copy_rounded, size: 18),
-                        label: Text('copy_link'.tr()),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.slateDark,
-                          side: const BorderSide(color: AppColors.divider),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                  ],
+                // One button per row: side by side, the longer labels were squeezed and wrapped
+                _SheetButton(
+                  icon: Icons.person_add_alt_1_rounded,
+                  label: contacts.isEmpty ? 'ec_add'.tr() : 'emergency_contacts'.tr(),
+                  color: AppColors.primaryTeal,
+                  onPressed: () =>
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyContactsScreen())),
+                ),
+                const SizedBox(height: 8),
+                _SheetButton(
+                  icon: Icons.copy_rounded,
+                  label: 'copy_link'.tr(),
+                  color: AppColors.slateDark,
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: message));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('emergency_copied_body'.tr())));
+                    }
+                  },
                 ),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width outlined button with its icon and label centred together.
+class _SheetButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  const _SheetButton({required this.icon, required this.label, required this.color, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          side: BorderSide(color: color == AppColors.slateDark ? AppColors.divider : color),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          alignment: Alignment.center,
         ),
       ),
     );

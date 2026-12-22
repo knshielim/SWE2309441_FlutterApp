@@ -375,70 +375,41 @@ class _HomeTabState extends State<_HomeTab> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment: CrossAxisAlignment.center,
                                         children: [
-                                          Row(
-                                            children: [
-                                              Icon(Icons.location_on_rounded, color: (isOutside && !isOnWalk) ? AppColors.alertRed : AppColors.primaryTeal, size: 18),
-                                              const SizedBox(width: 6),
-                                              Text('current_location'.tr(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.slateDark)),
-                                            ],
+                                          Icon(Icons.location_on_rounded, color: (isOutside && !isOnWalk) ? AppColors.alertRed : AppColors.primaryTeal, size: 18),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text('current_location'.tr(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.slateDark)),
                                           ),
+                                          const SizedBox(width: 8),
+                                          // Zone status: the zone's own name when the pet is inside it
                                           if (geofences.isEmpty)
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.lightTeal,
-                                                borderRadius: BorderRadius.circular(20),
-                                              ),
-                                              child: Text('no_safe_zone'.tr(), style: const TextStyle(color: AppColors.primaryTeal, fontSize: 11, fontWeight: FontWeight.w600)),
-                                            )
+                                            _ZoneChip(icon: Icons.add_location_alt_rounded, label: 'no_safe_zone'.tr(), color: AppColors.textGrey)
                                           else if (isOutside && !isOnWalk)
-                                            GestureDetector(
+                                            _ZoneChip(
+                                              icon: Icons.warning_rounded,
+                                              label: 'pet_outside_zone'.tr(),
+                                              color: AppColors.alertRed,
+                                              outlined: true,
                                               onTap: () => WalkStateService.toggleWalkState(),
-                                              child: Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.alertRed.withValues(alpha: 0.15),
-                                                  borderRadius: BorderRadius.circular(20),
-                                                  border: Border.all(color: AppColors.alertRed),
-                                                ),
-                                                child: Row(
-                                                  children: [
-                                                    Icon(Icons.warning_rounded, color: AppColors.alertRed, size: 12),
-                                                    const SizedBox(width: 4),
-                                                    Text('pet_outside_zone'.tr(), style: const TextStyle(color: AppColors.alertRed, fontSize: 11, fontWeight: FontWeight.w600)),
-                                                  ],
-                                                ),
-                                              ),
                                             )
                                           else if (isOnWalk)
-                                            GestureDetector(
+                                            _ZoneChip(
+                                              icon: Icons.directions_walk_rounded,
+                                              label: 'on_walk'.tr(),
+                                              color: const Color(0xFFB7791F),
+                                              outlined: true,
                                               onTap: () => WalkStateService.toggleWalkState(),
-                                              child: Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.amber.withValues(alpha: 0.15),
-                                                  borderRadius: BorderRadius.circular(20),
-                                                  border: Border.all(color: Colors.amber),
-                                                ),
-                                                child: Row(
-                                                  children: [
-                                                    const Icon(Icons.directions_walk_rounded, color: Colors.amber, size: 12),
-                                                    const SizedBox(width: 4),
-                                                    Text('on_walk'.tr(), style: const TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.w600)),
-                                                  ],
-                                                ),
-                                              ),
                                             )
                                           else
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.lightTeal,
-                                                borderRadius: BorderRadius.circular(20),
-                                              ),
-                                              child: Text('safe_zone'.tr(), style: const TextStyle(color: AppColors.primaryTeal, fontSize: 11, fontWeight: FontWeight.w600)),
+                                            _ZoneChip(
+                                              icon: Icons.verified_user_rounded,
+                                              label: geofences.first.name.trim().isEmpty ? 'safe_zone'.tr() : geofences.first.name.trim(),
+                                              color: AppColors.primaryTeal,
                                             ),
                                         ],
                                       ),
@@ -1053,6 +1024,54 @@ class _MapButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Small pill beside "Current location" showing the safe-zone status. Its width is capped
+/// so a long zone name is shortened with "…" instead of pushing the title off the card.
+class _ZoneChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool outlined;
+  final VoidCallback? onTap;
+
+  const _ZoneChip({required this.icon, required this.label, required this.color, this.outlined = false, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.45),
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          border: outlined ? Border.all(color: color) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 14),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600, height: 1.0),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Tooltip(
+      message: label,
+      child: onTap == null ? chip : InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: chip),
     );
   }
 }

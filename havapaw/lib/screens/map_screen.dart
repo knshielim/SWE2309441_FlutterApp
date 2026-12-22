@@ -933,7 +933,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
 
           // Map for location selection
           SizedBox(
-            height: 250,
+            height: 220,
             child: Stack(
               children: [
                 FlutterMap(
@@ -1108,42 +1108,49 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
-
-                    Row(
-                      children: [
-                        if (_editingGeofence != null)
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _isLoading ? null : _delete,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(double.infinity, 50),
-                                side: const BorderSide(color: Colors.red),
-                              ),
-                              child: Text('delete'.tr(), style: const TextStyle(color: Colors.red)),
-                            ),
-                          ),
-                        if (_editingGeofence != null) const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: _isLoading ? null : _save,
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 50),
-                            ),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 22,
-                                    width: 22,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                  )
-                                : Text(_editingGeofence != null ? 'update'.tr() : 'save'.tr()),
-                          ),
-                        ),
-                      ],
-                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
+            ),
+          ),
+
+          // Always on screen, so there is no need to scroll down to save or delete
+          Container(
+            padding: EdgeInsets.only(top: 12, bottom: 12 + MediaQuery.of(context).viewPadding.bottom),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.divider)),
+            ),
+            child: Row(
+              children: [
+                if (_editingGeofence != null)
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _isLoading ? null : _delete,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                        side: const BorderSide(color: Colors.red),
+                      ),
+                      child: Text('delete'.tr(), style: const TextStyle(color: Colors.red)),
+                    ),
+                  ),
+                if (_editingGeofence != null) const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                          )
+                        : Text(_editingGeofence != null ? 'update'.tr() : 'save'.tr()),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
