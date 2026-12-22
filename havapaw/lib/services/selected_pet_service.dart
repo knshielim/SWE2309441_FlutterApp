@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Keeps the selected pet in sync across Home and Profile screens.
@@ -8,7 +9,19 @@ class SelectedPetService {
   static const String _keySelectedPetId = 'selected_pet_id';
 
   // Tells listening widgets that the selected pet changed.
+  // Screens call ensureValidSelection while they are being built (for example after
+  // switching to an account whose pets differ from the saved selection). Notifying then
+  // would rebuild other screens in the middle of a build, so it waits for the frame to end.
   static void _notify() {
+    try {
+      final scheduler = SchedulerBinding.instance;
+      if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+        scheduler.addPostFrameCallback((_) => notifier.value++);
+        return;
+      }
+    } catch (_) {
+      // No Flutter binding (plain unit tests): notify straight away
+    }
     notifier.value++;
   }
 

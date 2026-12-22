@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/save_helper.dart';
 import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -125,7 +126,6 @@ class _MapScreenState extends State<MapScreen> {
           } else {
             await GeofenceService.addGeofence(geofence);
           }
-          if (mounted) Navigator.pop(context);
         },
       ),
     );
@@ -796,7 +796,13 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     );
 
     try {
-      await widget.onSave(geofence);
+      final outcome = await saveWithTimeout(widget.onSave(geofence));
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      if (outcome == SaveOutcome.savedOffline) {
+        messenger.showSnackBar(SnackBar(content: Text('saved_offline'.tr())));
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -830,7 +836,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     );
 
     if (confirmed == true && mounted) {
-      await GeofenceService.deleteGeofence(_editingGeofence!.id!);
+      await saveWithTimeout(GeofenceService.deleteGeofence(_editingGeofence!.id!));
       if (mounted) Navigator.pop(context);
     }
   }
@@ -1004,10 +1010,12 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                     mini: true,
                     backgroundColor: AppColors.primaryTeal,
                     onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       try {
                         Position position = await Geolocator.getCurrentPosition(
                           desiredAccuracy: LocationAccuracy.high,
                         );
+                        if (!mounted) return;
                         final lat = position.latitude;
                         final lng = position.longitude;
                         if (lat.isFinite && lng.isFinite) {
@@ -1017,11 +1025,9 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                           _mapController.move(_selectedLocation!, 15);
                         }
                       } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('error_getting_location'.tr(args: ['$e']))),
-                          );
-                        }
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('error_getting_location'.tr(args: ['$e']))),
+                        );
                       }
                     },
                     child: const Icon(Icons.my_location, color: Colors.white, size: 20),

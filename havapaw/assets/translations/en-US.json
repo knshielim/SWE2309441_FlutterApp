@@ -351,7 +351,7 @@
   "1_year_old": "1 year old",
   "audio_player": "Audio Player",
   "available_tracks": "Available Tracks",
-  "connect_smartwatch_health_desc": "Go to Settings and use Collar Data Entry to see your pet's health metrics.",
+  "connect_smartwatch_health_desc": "Add your pet in Profile, then connect its HavaPaw collar to see heart rate, temperature and activity here.",
   "delete": "Delete",
   "email": "Email",
   "error_loading_medications": "Error loading medications",
@@ -836,5 +836,7 @@
   "signin_history_button": "Why was I signed out?",
   "signin_history_empty": "Nothing recorded yet.",
   "signed_in_as": "Signed in as {email}",
-  "pets_missing_hint": "Pets added before but missing now? They are saved to the account you added them with. Check the email above, or log out and sign in with that account."
+  "pets_missing_hint": "Pets added before but missing now? They are saved to the account you added them with. Check the email above, or log out and sign in with that account.",
+  "saved_offline": "Saved on this phone. It will be uploaded when the internet connection is back.",
+  "error_saving_pet": "Could not save the pet"
 }

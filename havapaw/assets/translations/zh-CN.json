@@ -252,7 +252,7 @@
   "check_vitals": "检查生命体征",
   "no_data_available": "无可用数据",
   "no_health_data": "无健康数据",
-  "connect_smartwatch_health_desc": "前往设置并使用手动项圈数据查看宠物的健康指标。",
+  "connect_smartwatch_health_desc": "请在个人资料中添加宠物，然后连接 HavaPaw 项圈，即可在这里查看心率、体温和活动量。",
   "error_saving_medication": "保存药物时出错",
   "medication_name_hint": "例如：阿莫西林",
   "dosage_hint": "例如：500mg",
@@ -847,5 +847,7 @@
   "signin_history_button": "为什么我被登出了？",
   "signin_history_empty": "暂无记录。",
   "signed_in_as": "已登录：{email}",
-  "pets_missing_hint": "之前添加的宠物不见了？宠物保存在添加时使用的账号中。请检查上方的邮箱，或退出后用那个账号登录。"
+  "pets_missing_hint": "之前添加的宠物不见了？宠物保存在添加时使用的账号中。请检查上方的邮箱，或退出后用那个账号登录。",
+  "saved_offline": "已保存在此手机上，网络恢复后会自动上传。",
+  "error_saving_pet": "无法保存宠物"
 }

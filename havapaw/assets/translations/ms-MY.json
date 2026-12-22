@@ -252,7 +252,7 @@
   "check_vitals": "Periksa tanda vital",
   "no_data_available": "Tiada data tersedia",
   "no_health_data": "Tiada Data Kesihatan",
-  "connect_smartwatch_health_desc": "Pergi ke Tetapan dan gunakan Kemasukan Data Kolar untuk melihat metrik kesihatan haiwan anda.",
+  "connect_smartwatch_health_desc": "Tambah haiwan anda di Profil, kemudian sambungkan kolar HavaPaw untuk melihat kadar jantung, suhu dan aktiviti di sini.",
   "error_saving_medication": "Ralat menyimpan ubat",
   "medication_name_hint": "cth. Amoxicillin",
   "dosage_hint": "cth. 500mg",
@@ -847,5 +847,7 @@
   "signin_history_button": "Kenapa saya dilog keluar?",
   "signin_history_empty": "Belum ada rekod.",
   "signed_in_as": "Log masuk sebagai {email}",
-  "pets_missing_hint": "Haiwan yang ditambah sebelum ini hilang? Ia disimpan pada akaun yang digunakan semasa menambahnya. Semak e-mel di atas, atau log keluar dan log masuk dengan akaun itu."
+  "pets_missing_hint": "Haiwan yang ditambah sebelum ini hilang? Ia disimpan pada akaun yang digunakan semasa menambahnya. Semak e-mel di atas, atau log keluar dan log masuk dengan akaun itu.",
+  "saved_offline": "Disimpan pada telefon ini. Ia akan dimuat naik apabila sambungan internet pulih.",
+  "error_saving_pet": "Tidak dapat menyimpan haiwan"
 }

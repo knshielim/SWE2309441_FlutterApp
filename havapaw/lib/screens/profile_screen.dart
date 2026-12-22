@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:io';
 import 'dart:convert';
 import '../theme/app_theme.dart';
+import '../utils/save_helper.dart';
 import '../services/pet_service.dart';
 import '../services/selected_pet_service.dart';
 import '../models/pet.dart';
@@ -41,7 +42,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           } else {
             await PetService.updatePet(pet.id ?? '', newPet.toMap());
           }
-          if (mounted) Navigator.pop(context);
         },
       ),
     );
@@ -62,7 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await PetService.deletePet(petId);
+              await saveWithTimeout(PetService.deletePet(petId));
               final remainingPetIds = allPetIds.where((id) => id != petId).toList();
               SelectedPetService.handlePetRemoved(petId, remainingPetIds);
               if (mounted) Navigator.pop(context);
@@ -611,8 +611,23 @@ class _PetFormSheetState extends State<_PetFormSheet> {
       ownerId: uid,
       imageBase64: imageBase64,
     );
-    await widget.onSave(pet);
-    setState(() => _isLoading = false);
+    try {
+      final outcome = await saveWithTimeout(widget.onSave(pet));
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      if (outcome == SaveOutcome.savedOffline) {
+        messenger.showSnackBar(SnackBar(content: Text('saved_offline'.tr())));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${'error_saving_pet'.tr()}: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   // Opens the gallery so the user can pick a pet photo.

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'home_screen.dart';
 import '../utils/validators.dart';
+import '../utils/save_helper.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -62,7 +64,6 @@ class _HealthScreenState extends State<HealthScreen> {
           } else {
             await MedicationService.updateMedication(medication.id ?? '', newMedication.toMap());
           }
-          if (mounted) Navigator.pop(context);
         },
       ),
     );
@@ -83,7 +84,7 @@ class _HealthScreenState extends State<HealthScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await MedicationService.deleteMedication(medicationId);
+              await saveWithTimeout(MedicationService.deleteMedication(medicationId));
               if (mounted) Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(
@@ -150,6 +151,15 @@ class _HealthScreenState extends State<HealthScreen> {
                 return StreamBuilder<QuerySnapshot>(
                   stream: PetService.getPetsStream(),
                   builder: (context, petSnapshot) {
+                    if (petSnapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.only(top: 40),
+                        child: Center(child: CircularProgressIndicator(color: AppColors.primaryTeal)),
+                      );
+                    }
+                    if (petSnapshot.hasError) {
+                      return Center(child: Text('error_loading_pets'.tr()));
+                    }
                     if (!petSnapshot.hasData || petSnapshot.data!.docs.isEmpty) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,6 +608,12 @@ class _EmptyStateCard extends StatelessWidget {
             style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
             textAlign: TextAlign.center,
           ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => HomeScreen.tabRequest.value = 3,
+            icon: const Icon(Icons.add_rounded, size: 20),
+            label: Text('add_pet'.tr()),
+          ),
         ],
       ),
     );
@@ -942,7 +958,13 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     );
     
     try {
-      await widget.onSave(medication);
+      final outcome = await saveWithTimeout(widget.onSave(medication));
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      if (outcome == SaveOutcome.savedOffline) {
+        messenger.showSnackBar(SnackBar(content: Text('saved_offline'.tr())));
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

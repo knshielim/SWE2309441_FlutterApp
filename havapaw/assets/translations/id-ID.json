@@ -252,7 +252,7 @@
   "check_vitals": "Periksa tanda vital",
   "no_data_available": "Tidak ada data tersedia",
   "no_health_data": "Tidak Ada Data Kesehatan",
-  "connect_smartwatch_health_desc": "Buka Pengaturan dan gunakan Entri Data Kerah untuk melihat metrik kesehatan hewan Anda.",
+  "connect_smartwatch_health_desc": "Tambahkan hewan Anda di Profil, lalu hubungkan kalung HavaPaw-nya untuk melihat detak jantung, suhu, dan aktivitas di sini.",
   "error_saving_medication": "Error menyimpan obat",
   "medication_name_hint": "mis. Amoxicillin",
   "dosage_hint": "mis. 500mg",
@@ -847,5 +847,7 @@
   "signin_history_button": "Mengapa saya keluar?",
   "signin_history_empty": "Belum ada catatan.",
   "signed_in_as": "Masuk sebagai {email}",
-  "pets_missing_hint": "Hewan yang ditambahkan sebelumnya hilang? Hewan disimpan di akun yang dipakai saat menambahkannya. Periksa email di atas, atau keluar dan masuk dengan akun itu."
+  "pets_missing_hint": "Hewan yang ditambahkan sebelumnya hilang? Hewan disimpan di akun yang dipakai saat menambahkannya. Periksa email di atas, atau keluar dan masuk dengan akun itu.",
+  "saved_offline": "Disimpan di ponsel ini. Akan diunggah saat koneksi internet kembali.",
+  "error_saving_pet": "Tidak dapat menyimpan hewan"
 }

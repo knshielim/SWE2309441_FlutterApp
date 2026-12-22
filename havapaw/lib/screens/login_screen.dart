@@ -123,19 +123,19 @@ class _LoginScreenState extends State<LoginScreen> {
           ElevatedButton(
             onPressed: () async {
               if (formKey.currentState!.validate()) {
+                // Taken before the await: the dialog's context is gone once it closes
+                final messenger = ScaffoldMessenger.of(context);
+                final navigator = Navigator.of(dialogContext);
                 try {
                   await AuthService.resetPassword(
                     email: emailController.text.trim(),
                   );
-                  if (!mounted) return;
-                  Navigator.pop(dialogContext);
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  navigator.pop();
+                  messenger.showSnackBar(
                     SnackBar(content: Text('password_reset_sent'.tr())),
                   );
                 } catch (e) {
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('error: ${e.toString()}')),
                   );
                 }
