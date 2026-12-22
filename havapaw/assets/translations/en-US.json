@@ -834,5 +834,7 @@
   "live_link_unavailable": "The live-location link could not be created, so the last known position is sent instead. If this keeps happening, the server rules may not be deployed yet. (Reason: {code})",
   "signin_history": "Sign-in history on this phone",
   "signin_history_button": "Why was I signed out?",
-  "signin_history_empty": "Nothing recorded yet."
+  "signin_history_empty": "Nothing recorded yet.",
+  "signed_in_as": "Signed in as {email}",
+  "pets_missing_hint": "Pets added before but missing now? They are saved to the account you added them with. Check the email above, or log out and sign in with that account."
 }

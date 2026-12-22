@@ -845,5 +845,7 @@
   "live_link_unavailable": "Pautan lokasi langsung tidak dapat dibuat, jadi kedudukan terakhir dihantar sebagai ganti. Jika ini berulang, peraturan pelayan mungkin belum dilaksanakan. (Sebab: {code})",
   "signin_history": "Sejarah log masuk pada telefon ini",
   "signin_history_button": "Kenapa saya dilog keluar?",
-  "signin_history_empty": "Belum ada rekod."
+  "signin_history_empty": "Belum ada rekod.",
+  "signed_in_as": "Log masuk sebagai {email}",
+  "pets_missing_hint": "Haiwan yang ditambah sebelum ini hilang? Ia disimpan pada akaun yang digunakan semasa menambahnya. Semak e-mel di atas, atau log keluar dan log masuk dengan akaun itu."
 }

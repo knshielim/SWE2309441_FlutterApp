@@ -97,6 +97,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
+            // Which account is signed in, so pets saved under another account are easy to explain
+            if ((FirebaseAuth.instance.currentUser?.email ?? '').isNotEmpty) ...[
+              Row(
+                children: [
+                  const Icon(Icons.account_circle_rounded, size: 18, color: AppColors.textGrey),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'signed_in_as'.tr(namedArgs: {'email': FirebaseAuth.instance.currentUser!.email!}),
+                      style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
  
             // Pet section
@@ -112,15 +128,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (snapshot.hasError) {
                   return Center(child: Text('error_loading_pets'.tr()));
                 }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return Center(child: Text('no_pets_yet'.tr()));
-                }
-
-                final pets = snapshot.data!.docs
+                // No pets yet: fall through to the empty card below, which has the Add pet button
+                final pets = (snapshot.data?.docs ?? const [])
                     .map((doc) => Pet.fromMap(doc.data() as Map<String, dynamic>, doc.id))
                     .toList();
                 final petIds = pets.map((pet) => pet.id!).toList();
-                SelectedPetService.ensureValidSelection(petIds);
+                // After this frame: changing the selection notifies listeners, which must not happen mid-build
+                WidgetsBinding.instance.addPostFrameCallback((_) => SelectedPetService.ensureValidSelection(petIds));
                 final activePetIndex = SelectedPetService.activeIndex(petIds);
 
                 return Column(
@@ -238,6 +252,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 10),
                             Text('no_pets_added'.tr(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.slateDark)),
                             Text('add_first_pet_below'.tr(), style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              child: Text('pets_missing_hint'.tr(),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: AppColors.textGrey, fontSize: 12, height: 1.4)),
+                            ),
                           ],
                         ),
                       ),

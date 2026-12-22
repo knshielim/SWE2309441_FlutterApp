@@ -845,5 +845,7 @@
   "live_link_unavailable": "无法创建实时位置链接，因此改为发送最后已知位置。如果反复出现，可能是服务器规则尚未部署。（原因：{code}）",
   "signin_history": "此手机上的登录记录",
   "signin_history_button": "为什么我被登出了？",
-  "signin_history_empty": "暂无记录。"
+  "signin_history_empty": "暂无记录。",
+  "signed_in_as": "已登录：{email}",
+  "pets_missing_hint": "之前添加的宠物不见了？宠物保存在添加时使用的账号中。请检查上方的邮箱，或退出后用那个账号登录。"
 }
