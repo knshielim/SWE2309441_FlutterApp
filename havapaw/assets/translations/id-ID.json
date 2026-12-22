@@ -849,5 +849,7 @@
   "signed_in_as": "Masuk sebagai {email}",
   "pets_missing_hint": "Hewan yang ditambahkan sebelumnya hilang? Hewan disimpan di akun yang dipakai saat menambahkannya. Periksa email di atas, atau keluar dan masuk dengan akun itu.",
   "saved_offline": "Disimpan di ponsel ini. Akan diunggah saat koneksi internet kembali.",
-  "error_saving_pet": "Tidak dapat menyimpan hewan"
+  "error_saving_pet": "Tidak dapat menyimpan hewan",
+  "signin_history_note": "Daftar ini mencakup semua akun yang dipakai di ponsel ini, terbaru di atas.",
+  "signed_out_reinstalled": "Anda keluar karena aplikasi dipasang ulang pada {time}. Pemasangan seperti ini selalu menghapus data masuk. Silakan masuk lagi."
 }

@@ -838,5 +838,7 @@
   "signed_in_as": "Signed in as {email}",
   "pets_missing_hint": "Pets added before but missing now? They are saved to the account you added them with. Check the email above, or log out and sign in with that account.",
   "saved_offline": "Saved on this phone. It will be uploaded when the internet connection is back.",
-  "error_saving_pet": "Could not save the pet"
+  "error_saving_pet": "Could not save the pet",
+  "signin_history_note": "This list covers every account used on this phone, newest first.",
+  "signed_out_reinstalled": "You were signed out because the app was installed again at {time}. Installing this way always clears the sign-in. Please sign in again."
 }

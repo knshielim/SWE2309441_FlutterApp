@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -25,9 +26,18 @@ void main() async {
   await EasyLocalization.ensureInitialized();
 
   // Sign-in history: whether this start found a saved sign-in
-  await SessionMonitor.log(FirebaseAuth.instance.currentUser == null
-      ? 'App started: no saved sign-in on this phone'
-      : 'App started: still signed in');
+  DateTime? installedAt, updatedAt;
+  try {
+    final t = await const MethodChannel('havapaw/app_info').invokeMapMethod<String, dynamic>('installTimes');
+    if (t != null) {
+      installedAt = DateTime.fromMillisecondsSinceEpoch(t['installed'] as int);
+      updatedAt = DateTime.fromMillisecondsSinceEpoch(t['updated'] as int);
+    }
+  } catch (_) {
+    // Not on Android: install times are not needed
+  }
+  final startUser = FirebaseAuth.instance.currentUser;
+  await SessionMonitor.logStart(signedIn: startUser != null, email: startUser?.email, installedAt: installedAt, updatedAt: updatedAt);
 
   await NotificationService.initialize();
   await SelectedPetService.loadSelectedPetId();
@@ -105,7 +115,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     super.initState();
     // Separate listener that records sign-outs the user did not ask for
     _monitor = FirebaseAuth.instance.authStateChanges().listen((u) {
-      SessionMonitor.onAuthState(u?.uid);
+      SessionMonitor.onAuthState(u?.uid, email: u?.email);
       // Keep medication reminders on this phone in step with the signed-in account
       if (u != null) {
         MedicationReminderService.watch(u.uid);

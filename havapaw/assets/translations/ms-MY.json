@@ -849,5 +849,7 @@
   "signed_in_as": "Log masuk sebagai {email}",
   "pets_missing_hint": "Haiwan yang ditambah sebelum ini hilang? Ia disimpan pada akaun yang digunakan semasa menambahnya. Semak e-mel di atas, atau log keluar dan log masuk dengan akaun itu.",
   "saved_offline": "Disimpan pada telefon ini. Ia akan dimuat naik apabila sambungan internet pulih.",
-  "error_saving_pet": "Tidak dapat menyimpan haiwan"
+  "error_saving_pet": "Tidak dapat menyimpan haiwan",
+  "signin_history_note": "Senarai ini merangkumi semua akaun yang digunakan pada telefon ini, yang terbaru dahulu.",
+  "signed_out_reinstalled": "Anda telah dilog keluar kerana aplikasi dipasang semula pada {time}. Pemasangan cara ini sentiasa memadamkan log masuk. Sila log masuk semula."
 }

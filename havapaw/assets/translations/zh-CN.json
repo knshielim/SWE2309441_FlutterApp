@@ -849,5 +849,7 @@
   "signed_in_as": "已登录：{email}",
   "pets_missing_hint": "之前添加的宠物不见了？宠物保存在添加时使用的账号中。请检查上方的邮箱，或退出后用那个账号登录。",
   "saved_offline": "已保存在此手机上，网络恢复后会自动上传。",
-  "error_saving_pet": "无法保存宠物"
+  "error_saving_pet": "无法保存宠物",
+  "signin_history_note": "此列表包含在这部手机上使用过的所有账号，最新的在最上面。",
+  "signed_out_reinstalled": "由于应用在 {time} 被重新安装，您已退出登录。这种安装方式总会清除登录状态。请重新登录。"
 }

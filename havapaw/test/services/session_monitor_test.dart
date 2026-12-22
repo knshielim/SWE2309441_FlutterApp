@@ -51,4 +51,29 @@ void main() {
     expect(h.length, SessionMonitor.maxLogEntries);
     expect(h.first.$2, 'e${SessionMonitor.maxLogEntries + 4}');
   });
+
+  test('a changed install time is recorded as a reinstall that clears the sign-in', () async {
+    SharedPreferences.setMockInitialValues({});
+    final t = DateTime(2026, 12, 21, 16, 0);
+    await SessionMonitor.logStart(signedIn: true, email: 'a@b.c', installedAt: t, updatedAt: t);
+    await SessionMonitor.onAuthState('u1', email: 'a@b.c');
+    final t2 = DateTime(2026, 12, 22, 15, 50);
+    await SessionMonitor.logStart(signedIn: false, installedAt: t2, updatedAt: t2);
+    expect(SessionMonitor.reinstalledThisStart, isTrue);
+    await SessionMonitor.onAuthState(null);
+    final events = (await SessionMonitor.history()).map((e) => e.$2).toList();
+    expect(events.any((e) => e.startsWith('App was removed and installed again')), isTrue);
+    expect(events.first, startsWith('Signed out because the app was installed again'));
+    expect(events.any((e) => e == 'Signed in as a@b.c'), isTrue);
+  });
+
+  test('an update keeps the sign-in and is not a reinstall', () async {
+    SharedPreferences.setMockInitialValues({});
+    final t = DateTime(2026, 12, 21, 16, 0);
+    await SessionMonitor.logStart(signedIn: true, installedAt: t, updatedAt: t);
+    await SessionMonitor.logStart(signedIn: true, installedAt: t, updatedAt: t.add(const Duration(days: 1)));
+    expect(SessionMonitor.reinstalledThisStart, isFalse);
+    final events = (await SessionMonitor.history()).map((e) => e.$2).toList();
+    expect(events.any((e) => e.startsWith('App updated at')), isTrue);
+  });
 }

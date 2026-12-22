@@ -46,7 +46,7 @@ class AuthService {
 
   // Signs out the current user.
   static Future<void> signOut() async {
-    await SessionMonitor.markManualSignOut();
+    await SessionMonitor.markManualSignOut(email: _auth.currentUser?.email);
     await NotificationService.removeTokenForCurrentUser();
     await _auth.signOut();
   }

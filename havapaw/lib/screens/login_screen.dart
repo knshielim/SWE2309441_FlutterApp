@@ -50,6 +50,11 @@ class _LoginScreenState extends State<LoginScreen> {
               : ListView(
                   shrinkWrap: true,
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('signin_history_note'.tr(),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                    ),
                     for (final (t, e) in items)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -317,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'signed_out_unexpectedly'.tr(namedArgs: {
+                                  (SessionMonitor.reinstalledThisStart ? 'signed_out_reinstalled' : 'signed_out_unexpectedly').tr(namedArgs: {
                                     'time': DateFormat('d MMM, HH:mm').format(_signedOutAt!),
                                   }),
                                   style: const TextStyle(fontSize: 13, color: AppColors.slateDark),
