@@ -115,7 +115,9 @@ void main() {
 
     test('multiple readings on the same day count as one day of data, not several', () {
       final pet = _pet();
-      final now = DateTime.now();
+      // Midday, so the readings stay on one calendar day whatever time the test runs
+      final today = DateTime.now();
+      final now = DateTime(today.year, today.month, today.day, 9);
       final data = [
         _restingReading(95, now),
         _restingReading(97, now.add(const Duration(hours: 2))),
