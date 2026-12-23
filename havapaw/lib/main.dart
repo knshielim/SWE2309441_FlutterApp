@@ -18,14 +18,14 @@ import 'services/session_monitor.dart';
 import 'services/medication_reminder_service.dart';
 import 'dart:async';
 
-// Starts the app and loads Firebase, language, and saved settings.
+// Start the app: load Firebase, language and saved settings
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await EasyLocalization.ensureInitialized();
 
-  // Sign-in history: whether this start found a saved sign-in
+  // Note in the sign-in history how the app started
   DateTime? installedAt, updatedAt;
   try {
     final t = await const MethodChannel('havapaw/app_info').invokeMapMethod<String, dynamic>('installTimes');
@@ -34,7 +34,7 @@ void main() async {
       updatedAt = DateTime.fromMillisecondsSinceEpoch(t['updated'] as int);
     }
   } catch (_) {
-    // Not on Android: install times are not needed
+    // Not on Android, so skip this
   }
   final startUser = FirebaseAuth.instance.currentUser;
   await SessionMonitor.logStart(signedIn: startUser != null, email: startUser?.email, installedAt: installedAt, updatedAt: updatedAt);
@@ -72,7 +72,7 @@ void main() async {
   );
 }
 
-// Root widget that shows Login or Home based on auth state.
+// Main app widget
 class HavaPawApp extends StatelessWidget {
   const HavaPawApp({super.key});
 
@@ -95,9 +95,7 @@ class HavaPawApp extends StatelessWidget {
   }
 }
 
-// Decides between the login screen and the app from the Firebase sign-in state.
-// It is the only place that does this, so signing in or out never needs manual navigation
-// and the screens cannot fight over which page to show.
+// Show the login page or the app, depending on whether the user is signed in
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
 
@@ -105,25 +103,26 @@ class AuthWrapper extends StatefulWidget {
   State<AuthWrapper> createState() => _AuthWrapperState();
 }
 
+// Keeps track of sign-in changes
 class _AuthWrapperState extends State<AuthWrapper> {
-  // Created once: a new stream on every rebuild would reset the login page (and what was typed).
+  // Made once, so the login page is not reset on every rebuild
   final Stream<User?> _authChanges = FirebaseAuth.instance.authStateChanges();
   StreamSubscription<User?>? _monitor;
 
   @override
   void initState() {
     super.initState();
-    // Separate listener that records sign-outs the user did not ask for
+    // Watch for sign-outs the user did not ask for
     _monitor = FirebaseAuth.instance.authStateChanges().listen((u) {
       SessionMonitor.onAuthState(u?.uid, email: u?.email);
-      // Keep medication reminders on this phone in step with the signed-in account
+      // Turn medication reminders on or off for the signed-in account
       if (u != null) {
         MedicationReminderService.watch(u.uid);
       } else {
         MedicationReminderService.stop();
       }
     }, onError: (Object e) {
-      // A sign-in stream error is not a sign-out: the user stays signed in
+      // A sign-in check error is not a sign-out, so stay signed in
       debugPrint('Auth stream error: $e');
       SessionMonitor.log('Sign-in check failed: $e');
     });
@@ -141,9 +140,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       stream: _authChanges,
       initialData: FirebaseAuth.instance.currentUser,
       builder: (context, snapshot) {
-        // If the sign-in stream reports an error, snapshot.data becomes null even though
-        // the user is still signed in. Falling back to currentUser keeps them in the app
-        // instead of showing the login page; after a real sign-out currentUser is null too.
+        // If the sign-in check errors, use the saved user so the user is not kicked out
         final user = snapshot.data ?? FirebaseAuth.instance.currentUser;
         if (user == null) return const LoginScreen();
         return ConsentGate(key: ValueKey(user.uid));

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/medication_reminder_service.dart';
 import '../theme/app_theme.dart';
 
+// Notification settings
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -13,6 +14,7 @@ class NotificationSettingsScreen extends StatefulWidget {
   State<NotificationSettingsScreen> createState() => _NotificationSettingsScreenState();
 }
 
+// Turn notification types on or off
 class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
   bool _pushNotifications = true;
   bool _locationAlerts = true;
@@ -28,6 +30,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     _loadSettings();
   }
 
+  // Load the saved settings
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
@@ -41,6 +44,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     });
   }
 
+  // Save one setting
   Future<void> _saveSetting(String key, bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(key, value);
@@ -176,6 +180,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   }
 }
 
+// One on/off switch
 class _NotificationToggle extends StatelessWidget {
   final IconData icon;
   final String title;

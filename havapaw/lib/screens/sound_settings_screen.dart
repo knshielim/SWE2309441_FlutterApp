@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../services/sound_service.dart';
 import 'music_selection_screen.dart';
 
+// Sound settings
 class SoundSettingsScreen extends StatefulWidget {
   const SoundSettingsScreen({super.key});
 
@@ -11,6 +12,7 @@ class SoundSettingsScreen extends StatefulWidget {
   State<SoundSettingsScreen> createState() => _SoundSettingsScreenState();
 }
 
+// Turn music and sounds on or off
 class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
   bool _isMusicEnabled = true;
   bool _isSfxEnabled = true;
@@ -22,12 +24,13 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
     _loadSettings();
   }
 
+  // Load the saved sound settings
   Future<void> _loadSettings() async {
     setState(() {
       _isMusicEnabled = SoundService.isMusicEnabled;
       _isSfxEnabled = SoundService.isSfxEnabled;
       _musicVolume = SoundService.volume;
-      // Ensure volume is a valid number between 0 and 1
+      // Make sure the volume is between 0 and 1
       if (_musicVolume.isNaN || !_musicVolume.isFinite) {
         _musicVolume = 0.5;
       } else if (_musicVolume < 0) {
@@ -154,6 +157,7 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
   }
 }
 
+// One sound switch
 class _SoundToggle extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -204,6 +208,7 @@ class _SoundToggle extends StatelessWidget {
   }
 }
 
+// One settings row
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;

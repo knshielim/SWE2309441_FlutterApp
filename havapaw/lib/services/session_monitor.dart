@@ -2,18 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:easy_localization/easy_localization.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Notices when the user is signed out without pressing Log out (for example because Firebase
-/// rejected the saved session), so it can be told apart from the app's data being wiped by a
-/// reinstall, which clears this record too.
+// Keeps a sign-in history on this phone, to find out why a user was signed out
 class SessionMonitor {
   static const _logKey = 'session_log';
   static const maxLogEntries = 40;
 
-  /// Set as soon as an unexpected sign-out is noticed, so the login page can show it
-  /// even if it opened a moment before the record was saved.
+  // Set when an unexpected sign-out happens, so the login page can show it
   static final ValueNotifier<DateTime?> unexpected = ValueNotifier(null);
 
-  /// Adds a line to the sign-in history on this phone (newest last).
+  // Add a line to the sign-in history
   static Future<void> log(String event, {DateTime? now}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -26,7 +23,7 @@ class SessionMonitor {
     }
   }
 
-  /// The sign-in history, newest first, as (time, event) pairs.
+  // The sign-in history, newest first
   static Future<List<(DateTime, String)>> history() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -45,12 +42,10 @@ class SessionMonitor {
   static const _installedKey = 'session_app_installed_at';
   static const _updatedKey = 'session_app_updated_at';
 
-  /// True when this start is the first after the app was removed and installed again.
-  /// Android can bring back the app's settings from a backup, but never the sign-in.
+  // True if the app was removed and installed again (this always clears the sign-in)
   static bool reinstalledThisStart = false;
 
-  /// Records how the app started: whether a sign-in was kept, and whether the app was
-  /// installed again or updated since the last start (times from Android, or null).
+  // Note how the app started, and whether it was reinstalled or updated
   static Future<void> logStart({required bool signedIn, String? email, DateTime? installedAt, DateTime? updatedAt, DateTime? now}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -75,7 +70,7 @@ class SessionMonitor {
   static const _manualKey = 'session_signed_out_by_user';
   static const _unexpectedKey = 'session_unexpected_signout_at';
 
-  /// Call just before a deliberate sign-out (Log out, declining consent).
+  // Call just before the user logs out on purpose
   static Future<void> markManualSignOut({String? email}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -86,7 +81,7 @@ class SessionMonitor {
     }
   }
 
-  /// Call with every auth state change: the signed-in user's uid, or null when signed out.
+  // Call whenever the user signs in or out
   static Future<void> onAuthState(String? uid, {String? email, DateTime? now}) async {
     final at0 = now ?? DateTime.now();
     try {
@@ -95,7 +90,7 @@ class SessionMonitor {
         if (prefs.getString(_lastUidKey) != uid) await log('Signed in${email == null ? '' : ' as $email'}', now: at0);
         await prefs.setString(_lastUidKey, uid);
         await prefs.setBool(_manualKey, false);
-        // A null event a moment before the saved user was restored is not a sign-out
+        // A short gap while the saved user loads is not a sign-out
         final at = DateTime.tryParse(prefs.getString(_unexpectedKey) ?? '');
         if (at != null && at0.difference(at).inSeconds < 10) {
           await prefs.remove(_unexpectedKey);
@@ -121,7 +116,7 @@ class SessionMonitor {
     }
   }
 
-  /// When the last sign-out was not done by the user, or null.
+  // When the last unexpected sign-out happened
   static Future<DateTime?> unexpectedSignOutTime() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -131,6 +126,7 @@ class SessionMonitor {
     }
   }
 
+  // Clear the unexpected sign-out note
   static Future<void> clearUnexpected() async {
     try {
       unexpected.value = null;

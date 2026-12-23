@@ -2,17 +2,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/pet.dart';
 
-// Handles adding, reading, updating, and deleting pets.
+// Adds, reads, changes and deletes pets
 class PetService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // The signed-in user's ID
   static String get _uid => _auth.currentUser!.uid;
 
+  // Where the user's pets are saved
   static CollectionReference get _petsRef =>
       _db.collection('users').doc(_uid).collection('pets');
 
-  // Adds a new pet to Firebase.
+  // Add a pet
   static Future<void> addPet(Pet pet) async {
     await _petsRef.add({
       ...pet.toMap(),
@@ -20,12 +22,12 @@ class PetService {
     });
   }
 
-  // Returns a live stream of all pets for the current user.
+  // Live list of the user's pets
   static Stream<QuerySnapshot> getPetsStream() {
     return _petsRef.orderBy('createdAt', descending: false).snapshots();
   }
 
-  // Updates an existing pet's details.
+  // Change a pet's details
   static Future<void> updatePet(String petId, Map<String, dynamic> data) async {
     await _petsRef.doc(petId).update({
       ...data,
@@ -33,12 +35,12 @@ class PetService {
     });
   }
 
-  // Deletes a pet from Firebase.
+  // Delete a pet
   static Future<void> deletePet(String petId) async {
     await _petsRef.doc(petId).delete();
   }
 
-  // Gets a single pet by ID
+  // Get one pet
   static Future<Pet?> getPetById(String petId) async {
     final doc = await _petsRef.doc(petId).get();
     if (!doc.exists) return null;

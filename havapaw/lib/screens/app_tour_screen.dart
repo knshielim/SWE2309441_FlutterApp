@@ -1,18 +1,17 @@
-// A short guided tour of the app, shown once after the first sign-in and
-// available again from Profile. Testers found the many functions hard to
-// find at first, so each page says where things are and what they are for.
+// Short tour of the app, shown after the first sign-in and again from Profile
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 
+// App tour
 class AppTourScreen extends StatefulWidget {
   const AppTourScreen({super.key});
 
   static const seenKey = 'app_tour_seen';
 
-  /// Opens the tour if this phone has not seen it yet.
+  // Show the tour if this phone has not seen it yet
   static Future<void> showIfFirstTime(BuildContext context) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -29,14 +28,16 @@ class AppTourScreen extends StatefulWidget {
   State<AppTourScreen> createState() => _AppTourScreenState();
 }
 
+// One page of the tour
 class _TourPage {
   final IconData icon;
   final Color color;
-  final String key; // tour_<key>_title, tour_<key>_body, tour_<key>_points
+  final String key; // name used for its text keys
 
   const _TourPage(this.icon, this.color, this.key);
 }
 
+// Pages through the tour
 class _AppTourScreenState extends State<AppTourScreen> {
   static const _pages = [
     _TourPage(Icons.pets_rounded, AppColors.primaryTeal, 'welcome'),
@@ -56,6 +57,7 @@ class _AppTourScreenState extends State<AppTourScreen> {
     super.dispose();
   }
 
+  // Go to the next page, or close on the last one
   void _next() {
     if (_index == _pages.length - 1) {
       Navigator.pop(context);
@@ -128,6 +130,7 @@ class _AppTourScreenState extends State<AppTourScreen> {
   }
 }
 
+// Shows one tour page
 class _TourPageView extends StatelessWidget {
   final _TourPage page;
 

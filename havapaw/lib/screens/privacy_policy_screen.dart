@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 
+// Privacy policy page
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
@@ -58,6 +59,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   }
 }
 
+// One section of text
 class _Section extends StatelessWidget {
   final String title;
   final String content;

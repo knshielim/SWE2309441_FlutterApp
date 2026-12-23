@@ -1,4 +1,4 @@
-// Health screen cards: collar off, "why this status?", activity goal and walk weather
+// Health cards: collar off, why this status, activity goal and walk weather
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../models/activity_goal.dart';
@@ -15,6 +15,7 @@ import '../services/ml_health_classifier_service.dart';
 import '../services/weather_service.dart';
 import '../theme/app_theme.dart';
 
+// White card style
 BoxDecoration _card() => BoxDecoration(
       color: AppColors.cardWhite,
       borderRadius: BorderRadius.circular(16),
@@ -23,6 +24,7 @@ BoxDecoration _card() => BoxDecoration(
 
 const _titleStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slateDark);
 
+// Warning that the collar is not on the pet
 class OffBodyBanner extends StatelessWidget {
   final String petName;
   final double temperature;
@@ -62,6 +64,7 @@ class OffBodyBanner extends StatelessWidget {
   }
 }
 
+// "Why this status?" card
 class WhyStatusCard extends StatelessWidget {
   final CollarData reading;
   final Pet pet;
@@ -136,6 +139,7 @@ class WhyStatusCard extends StatelessWidget {
   }
 }
 
+// One reading in the list
 class _FactorRow extends StatelessWidget {
   final ExplanationFactor factor;
 
@@ -171,6 +175,7 @@ class _FactorRow extends StatelessWidget {
   }
 }
 
+// Daily activity goal card
 class ActivityGoalCard extends StatelessWidget {
   final Pet pet;
 
@@ -242,6 +247,7 @@ class ActivityGoalCard extends StatelessWidget {
   }
 }
 
+// Walk weather card
 class HeatRiskCard extends StatefulWidget {
   final Pet pet;
   final double? latitude;
@@ -253,6 +259,7 @@ class HeatRiskCard extends StatefulWidget {
   State<HeatRiskCard> createState() => _HeatRiskCardState();
 }
 
+// Loads the weather
 class _HeatRiskCardState extends State<HeatRiskCard> {
   late Future<WeatherNow?> _weather;
 

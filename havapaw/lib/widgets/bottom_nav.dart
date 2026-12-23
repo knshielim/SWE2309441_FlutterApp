@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-// Bottom navigation bar for Home, Health, Map, and Profile tabs.
+// Bottom tabs: Home, Health, Map, Profile
 class BottomNav extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTap;
@@ -67,7 +67,7 @@ class BottomNav extends StatelessWidget {
   }
 }
 
-// One tab button in the bottom navigation bar.
+// One tab button
 class _NavItem extends StatelessWidget {
   final IconData icon;
   final String label;

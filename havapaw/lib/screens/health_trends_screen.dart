@@ -1,4 +1,4 @@
-// Health trends: recent readings over time, and daily averages over 7 or 30 days
+// Health trends: recent readings, and daily averages for 7 or 30 days
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../models/activity_goal.dart';
@@ -14,8 +14,10 @@ import '../services/pet_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/trend_chart.dart';
 
+// Time range to show
 enum TrendRange { recent, week, month }
 
+// Health trends page
 class HealthTrendsScreen extends StatefulWidget {
   final String petId;
 
@@ -25,6 +27,7 @@ class HealthTrendsScreen extends StatefulWidget {
   State<HealthTrendsScreen> createState() => _HealthTrendsScreenState();
 }
 
+// Shows the chosen time range
 class _HealthTrendsScreenState extends State<HealthTrendsScreen> {
   TrendRange _range = TrendRange.recent;
   Pet? _pet;
@@ -80,8 +83,9 @@ class _HealthTrendsScreenState extends State<HealthTrendsScreen> {
   }
 }
 
-// ---------------- Last 2 hours: collar readings ----------------
+// Last 2 hours
 
+// Readings from the last 2 hours
 class _RecentTrends extends StatelessWidget {
   final String petId;
   final Pet? pet;
@@ -186,8 +190,9 @@ class _RecentTrends extends StatelessWidget {
   }
 }
 
-// ---------------- 7 / 30 days: one value per day ----------------
+// Last 7 or 30 days
 
+// One value per day
 class _DailyTrends extends StatelessWidget {
   final String petId;
   final Pet? pet;
@@ -276,6 +281,7 @@ class _DailyTrends extends StatelessWidget {
   }
 }
 
+// Short message with an icon
 class _Message extends StatelessWidget {
   final IconData icon;
   final String text;

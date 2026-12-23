@@ -6,17 +6,20 @@ import 'package:flutter/material.dart';
 import '../models/collar_data.dart';
 import '../theme/app_theme.dart';
 
+// Shows if the collar is live and its battery
 class CollarStatusBar extends StatefulWidget {
   final CollarData reading;
 
-  // The collar uploads every 30 s; 3 minutes without a reading means it is offline
+  // No reading for 3 minutes means the collar is offline
   static const Duration staleAfter = Duration(minutes: 3);
 
+  // Whether a reading is too old
   static bool isStale(CollarData reading, {DateTime? now}) =>
       (now ?? DateTime.now()).difference(reading.timestamp) > staleAfter;
 
   const CollarStatusBar({super.key, required this.reading});
 
+  // Show a time as "x min ago"
   static String timeAgo(DateTime time, {DateTime? now}) {
     final diff = (now ?? DateTime.now()).difference(time);
     if (diff.inMinutes < 1) return 'just_now'.tr();
@@ -29,13 +32,14 @@ class CollarStatusBar extends StatefulWidget {
   State<CollarStatusBar> createState() => _CollarStatusBarState();
 }
 
+// Updates the bar every 30 seconds
 class _CollarStatusBarState extends State<CollarStatusBar> {
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    // Keep "x min ago" and the live/stale badge current without new data.
+    // Keep "x min ago" up to date
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
@@ -81,7 +85,7 @@ class _CollarStatusBarState extends State<CollarStatusBar> {
     );
     if (isLive) return chips;
 
-    // Offline: say so plainly, since the numbers below are the last ones received
+    // Offline: say so, since the numbers are old
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -124,6 +128,7 @@ class _CollarStatusBarState extends State<CollarStatusBar> {
   }
 }
 
+// Small label with an icon
 class _Chip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -151,8 +156,7 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Rebuilds its child every [period], so time-based states (like "collar offline")
-/// update without new data arriving.
+// Redraws its child every so often, so time-based text stays up to date
 class RefreshEvery extends StatefulWidget {
   final Duration period;
   final WidgetBuilder builder;
@@ -163,6 +167,7 @@ class RefreshEvery extends StatefulWidget {
   State<RefreshEvery> createState() => _RefreshEveryState();
 }
 
+// Runs the timer
 class _RefreshEveryState extends State<RefreshEvery> {
   Timer? _timer;
 

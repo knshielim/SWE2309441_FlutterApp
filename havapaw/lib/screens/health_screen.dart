@@ -35,6 +35,7 @@ import 'vet_report_preview_screen.dart';
 import 'ai_insights_screen.dart';
 import 'collar_connection_screen.dart';
 
+// Health tab
 class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key});
 
@@ -42,8 +43,9 @@ class HealthScreen extends StatefulWidget {
   State<HealthScreen> createState() => _HealthScreenState();
 }
 
+// Shows the pet's health
 class _HealthScreenState extends State<HealthScreen> {
-  // Opens the form to add or edit a medication.
+  // Open the add or edit medication form
   void _showMedicationForm({Medication? medication, required String petId}) {
     if (petId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,7 +71,7 @@ class _HealthScreenState extends State<HealthScreen> {
     );
   }
 
-  // Asks the user to confirm before deleting a medication.
+  // Ask before deleting a medication
   void _confirmDeleteMedication(String medicationId) {
     showDialog(
       context: context,
@@ -110,7 +112,7 @@ class _HealthScreenState extends State<HealthScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header with user profile
+            // Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -144,7 +146,7 @@ class _HealthScreenState extends State<HealthScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            // Header with pet name
+            // Pet name
             ValueListenableBuilder<int>(
               valueListenable: SelectedPetService.notifier,
               builder: (context, _, child) {
@@ -203,6 +205,7 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 }
 
+// Health details for one pet
 class _HealthContent extends StatelessWidget {
   final String petId;
   final Pet pet;
@@ -254,7 +257,7 @@ class _HealthContent extends StatelessWidget {
         final hasCollarData = collarData != null;
         final hasCollarId = pet.collarId.isNotEmpty;
 
-        // Show connect collar prompt if no collar is connected or no data
+        // No collar or no data yet: ask to connect
         if (!hasCollarId || !hasCollarData) {
           return _ConnectCollarPrompt(
             hasCollarId: hasCollarId,
@@ -265,11 +268,11 @@ class _HealthContent extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Collar freshness and battery
+            // Collar status and battery
             CollarStatusBar(reading: collarData),
             const SizedBox(height: 12),
 
-            // What the pet is doing right now (resting, active, needs attention...)
+            // What the pet is doing now
             PetStateCard(reading: collarData, pet: pet),
             const SizedBox(height: 16),
 
@@ -324,15 +327,15 @@ class _HealthContent extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Collar off the pet: readings are room air, so no alerts or check-ins
+            // Collar is off the pet, so no alerts
             if (CollarWear.isOffBody(collarData) && !CollarStatusBar.isStale(collarData))
               OffBodyBanner(petName: pet.name, temperature: collarData.temperature!),
 
-            // Health alerts section (history comes from the server's daily summaries)
+            // Health alerts
             StreamBuilder<List<DailySummary>>(
               stream: DailySummaryService.streamForPet(petId, days: 7),
               builder: (context, summarySnapshot) {
-                // No alerts from an old reading (collar offline) or from room air (collar off the pet)
+                // No alerts from old readings or when the collar is off
                 final offline = CollarStatusBar.isStale(collarData);
                 final offBody = CollarWear.isOffBody(collarData) || offline;
                 final alerts = offBody ? <HealthAlert>[] : HealthIntelligenceService.generateHealthAlerts(
@@ -342,7 +345,7 @@ class _HealthContent extends StatelessWidget {
                   summaries: summarySnapshot.data ?? const [],
                 );
 
-                // Ask the owner for context when the latest reading spikes
+                // Ask the owner what is happening if a reading jumps
                 final baseline = BaselineCalibrationService.calibrateFromSummaries(
                     pet, summarySnapshot.data ?? const []);
                 final spike = offBody ? null : SpikeCheck.reasonFor(collarData, pet,
@@ -381,7 +384,7 @@ class _HealthContent extends StatelessWidget {
             ActivityGoalCard(pet: pet),
             HeatRiskCard(pet: pet, latitude: collarData.latitude, longitude: collarData.longitude),
 
-            // Trends, journal, vet report and AI insights (folds away)
+            // Trends, journal, vet report and AI insights
             if (petId.isNotEmpty)
               CollapsibleSection(
                 storageKey: 'health_tools',
@@ -390,12 +393,12 @@ class _HealthContent extends StatelessWidget {
                 child: _HealthTools(pet: pet, petId: petId),
               ),
 
-            // Emergency mode: lost or seriously unwell pet
+            // Emergency mode
             if (petId.isNotEmpty)
               EmergencyCard(petId: petId, pet: pet, latestReading: collarData),
             const SizedBox(height: 16),
 
-            // Medications section (folds away)
+            // Medications
             CollapsibleSection(
               storageKey: 'health_medications',
               icon: Icons.medication_rounded,
@@ -505,6 +508,7 @@ class _HealthContent extends StatelessWidget {
   }
 }
 
+// One health alert
 class _HealthAlertCard extends StatelessWidget {
   final HealthAlert alert;
 
@@ -584,6 +588,7 @@ class _HealthAlertCard extends StatelessWidget {
   }
 }
 
+// Shown when there is no pet
 class _EmptyStateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -620,6 +625,7 @@ class _EmptyStateCard extends StatelessWidget {
   }
 }
 
+// One vital sign
 class _VitalCard extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -681,6 +687,7 @@ class _VitalCard extends StatelessWidget {
   }
 }
 
+// Shown when there are no alerts
 class _NoAlertsRow extends StatelessWidget {
   final bool offline;
   const _NoAlertsRow({this.offline = false});
@@ -709,6 +716,7 @@ class _NoAlertsRow extends StatelessWidget {
   }
 }
 
+// Simple card
 class _InfoCard extends StatelessWidget {
   final Widget child;
   const _InfoCard({required this.child});
@@ -728,6 +736,7 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
+// One medication
 class _MedicationCard extends StatelessWidget {
   final Medication medication;
   final VoidCallback onEdit;
@@ -844,6 +853,7 @@ class _MedicationCard extends StatelessWidget {
   }
 }
 
+// Medication form
 class _MedicationFormSheet extends StatefulWidget {
   final Medication? existingMedication;
   final String petId;
@@ -859,6 +869,7 @@ class _MedicationFormSheet extends StatefulWidget {
   State<_MedicationFormSheet> createState() => _MedicationFormSheetState();
 }
 
+// Add or edit a medication
 class _MedicationFormSheetState extends State<_MedicationFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
@@ -874,7 +885,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
 
   final _frequencies = [for (final k in Medication.frequencyKeys) k.tr()];
 
-  // Picking a frequency suggests reminder times, unless the owner already changed them.
+  // Choosing a frequency suggests reminder times
   void _onFrequency(String? value) {
     final oldIndex = _frequencies.indexOf(_frequencyCtrl.text);
     final newIndex = value == null ? -1 : _frequencies.indexOf(value);
@@ -890,6 +901,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     });
   }
 
+  // Pick a reminder time
   Future<void> _pickTime({int? index}) async {
     final current = index == null ? 8 * 60 : _times[index];
     final picked = await showTimePicker(
@@ -933,10 +945,11 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     super.dispose();
   }
 
-  // Saves the medication form to Firebase.
+  // End date is before the start date
   bool get _endBeforeStart =>
       _startDate != null && _endDate != null && _endDate!.isBefore(_startDate!);
 
+  // Save the medication
   Future<void> _save() async {
     setState(() => _submitted = true);
     final formOk = _formKey.currentState!.validate();
@@ -1143,7 +1156,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     );
   }
 
-  // Opens a date picker for the medication start date.
+  // Pick the start date
   Future<void> _selectStartDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -1156,7 +1169,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
     }
   }
 
-  // Opens a date picker for the optional medication end date.
+  // Pick the end date
   Future<void> _selectEndDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -1170,6 +1183,7 @@ class _MedicationFormSheetState extends State<_MedicationFormSheet> {
   }
 }
 
+// Asks the owner to connect the collar
 class _ConnectCollarPrompt extends StatelessWidget {
   final bool hasCollarId;
   final String petName;
@@ -1271,6 +1285,7 @@ class _ConnectCollarPrompt extends StatelessWidget {
   }
 }
 
+// Health tools shortcuts
 class _HealthTools extends StatefulWidget {
   final Pet pet;
   final String petId;
@@ -1281,11 +1296,13 @@ class _HealthTools extends StatefulWidget {
   State<_HealthTools> createState() => _HealthToolsState();
 }
 
+// Opens the health tools
 class _HealthToolsState extends State<_HealthTools> {
 
+  // Open a page
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
-  // Opens a preview of the report; share and print are on that screen
+  // Open the vet report preview
   Future<void> _share() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => VetReportPreviewScreen(pet: widget.pet)));
   }

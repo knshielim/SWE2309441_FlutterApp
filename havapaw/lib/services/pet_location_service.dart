@@ -2,12 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:latlong2/latlong.dart';
 
-// Reads and updates pet GPS locations in Firebase.
+// Reads the pet's GPS location
 class PetLocationService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Returns the latest location for one pet from collar data only
+  // Latest location for a pet
   static Stream<LatLng?> getPetLocation(String petId) {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -22,7 +22,7 @@ class PetLocationService {
         .snapshots()
         .map((snapshot) {
       if (snapshot.docs.isEmpty) return null;
-      // Filter for entries with valid GPS coordinates
+      // Only readings with a GPS position
       final locationData = snapshot.docs
           .map((doc) => doc.data())
           .where((data) {
@@ -40,7 +40,7 @@ class PetLocationService {
     });
   }
 
-  // Returns when the pet location was last updated from collar data
+  // When the location was last updated
   static Stream<DateTime?> getLocationTimestamp(String petId) {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -55,7 +55,7 @@ class PetLocationService {
         .snapshots()
         .map((snapshot) {
       if (snapshot.docs.isEmpty) return null;
-      // Filter for entries with valid GPS coordinates
+      // Only readings with a GPS position
       final locationData = snapshot.docs
           .map((doc) => doc.data())
           .where((data) {

@@ -1,11 +1,12 @@
-// Detects when the collar is not on the pet (same rule as rules.js isOffBody)
+// Check whether the collar is being worn
 import 'collar_data.dart';
 
+// Checks whether the collar is on the pet
 class CollarWear {
-  // Below this the temperature probe is reading room air
+  // Below this the sensor is just reading room air
   static const double offBodyTempC = 32.0;
 
-  // Cold probe and no skin contact on the heart-rate sensor
+  // Collar is off if it is cold and not touching the skin
   static bool isOffBody(CollarData reading) {
     final t = reading.temperature;
     return t != null && t < offBodyTempC && reading.skinContact != true;

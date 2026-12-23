@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+// Help page
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
@@ -19,7 +20,7 @@ class HelpScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // App info header
+            // App info
             Center(
               child: Column(
                 children: [
@@ -40,7 +41,7 @@ class HelpScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
 
-            // Key features
+            // Features
             _SectionTitle('🐾 Key Features'),
             const SizedBox(height: 12),
             ..._features.map((f) => _FeatureTile(icon: f['icon'] as IconData, title: f['title'] as String, desc: f['desc'] as String)),
@@ -73,7 +74,7 @@ class HelpScreen extends StatelessWidget {
             ..._faqs.map((f) => _FaqTile(question: f['q'] as String, answer: f['a'] as String)),
             const SizedBox(height: 20),
 
-            // Contact & support
+            // Contact
             _SectionTitle('📞 Contact & Support'),
             const SizedBox(height: 12),
             Container(
@@ -99,7 +100,7 @@ class HelpScreen extends StatelessWidget {
   }
 }
 
-// Data
+// Help page content
 const _features = [
   {'icon': Icons.location_on_rounded, 'title': 'GPS Tracking & Geofencing', 'desc': 'Real-time location with customisable safe zone radius and instant exit alerts'},
   {'icon': Icons.favorite_rounded, 'title': 'Health & Temperature Monitoring', 'desc': 'Continuous physiological tracking with threshold-based and context-aware alerts'},
@@ -116,7 +117,7 @@ const _faqs = [
   {'q': 'What does the health score mean?', 'a': 'The health score (0–100) is calculated from your pet\'s heart rate, temperature, activity level, and sleep patterns over the past 24 hours.'},
 ];
 
-// Widgets
+// Section title
 class _SectionTitle extends StatelessWidget {
   final String text;
   const _SectionTitle(this.text);
@@ -127,6 +128,7 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
+// One feature row
 class _FeatureTile extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -168,6 +170,7 @@ class _FeatureTile extends StatelessWidget {
   }
 }
 
+// One question that opens to show the answer
 class _FaqTile extends StatefulWidget {
   final String question;
   final String answer;
@@ -177,6 +180,7 @@ class _FaqTile extends StatefulWidget {
   State<_FaqTile> createState() => _FaqTileState();
 }
 
+// Opens and closes the answer
 class _FaqTileState extends State<_FaqTile> {
   bool _expanded = false;
 
@@ -207,6 +211,7 @@ class _FaqTileState extends State<_FaqTile> {
   }
 }
 
+// One platform row
 class _PlatformRow extends StatelessWidget {
   final String platform;
   final String value;
@@ -226,6 +231,7 @@ class _PlatformRow extends StatelessWidget {
   }
 }
 
+// One contact row
 class _ContactRow extends StatelessWidget {
   final IconData icon;
   final String label;

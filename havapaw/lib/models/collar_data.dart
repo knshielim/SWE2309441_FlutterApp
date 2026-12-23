@@ -1,27 +1,27 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-// Data model for pet collar health and location readings
+// One reading sent by the collar
 class CollarData {
   final String? id;
   final String deviceId;
   final String deviceName;
   final int? steps;
   final int? heartRate;
-  final double? distance; // in km
+  final double? distance; // km
   final int? calories;
   final double? temperature;
-  final int? batteryLevel; // 0-100
+  final int? batteryLevel; // 0 to 100
   final DateTime timestamp;
   final String? petId;
   final double? latitude;
   final double? longitude;
-  // Accelerometer data for Activity Index calculation
+  // Movement sensor values
   final double? accelerometerX;
   final double? accelerometerY;
   final double? accelerometerZ;
-  // Blood oxygen (optional, from MAX30102)
+  // Blood oxygen (optional)
   final double? bloodOxygen;
-  final bool? skinContact; // heart-rate sensor touching skin
+  final bool? skinContact; // heart-rate sensor is touching the skin
 
   CollarData({
     this.id,
@@ -44,7 +44,7 @@ class CollarData {
     this.skinContact,
   });
 
-  // Converts this reading to a map for Firebase storage
+  // Turn into data for Firebase
   Map<String, dynamic> toMap() {
     return {
       'deviceId': deviceId,
@@ -66,7 +66,7 @@ class CollarData {
     };
   }
 
-  // Creates a CollarData object from Firebase document data
+  // Make a reading from Firebase data
   factory CollarData.fromMap(Map<String, dynamic> map, String docId) {
     return CollarData(
       id: docId,
@@ -90,12 +90,13 @@ class CollarData {
     );
   }
 
+  // Read a time that may be saved in different formats
   static DateTime _parseTimestamp(dynamic value) {
     if (value == null) return DateTime.now();
     if (value is DateTime) return value;
     if (value is Timestamp) return value.toDate();
     if (value is int) {
-      // Seconds vs millis heuristic
+      // Tell seconds and milliseconds apart
       if (value > 9999999999) {
         return DateTime.fromMillisecondsSinceEpoch(value);
       }

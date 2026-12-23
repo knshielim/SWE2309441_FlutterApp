@@ -13,6 +13,7 @@ import 'notification_settings_screen.dart';
 import 'sound_settings_screen.dart';
 import 'faq_screen.dart';
 
+// Settings page
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -20,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+// Shows the settings
 class _SettingsScreenState extends State<SettingsScreen> {
   final _auth = FirebaseAuth.instance;
   final _formKey = GlobalKey<FormState>();
@@ -38,6 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _loadUserData();
   }
 
+  // Load the user's details
   Future<void> _loadUserData() async {
     final user = _auth.currentUser;
     if (user == null) return;
@@ -66,6 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  // Save the profile
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -74,10 +78,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final user = _auth.currentUser;
       if (user == null) return;
       
-      // Update display name in Firebase Auth
+      // Save the name
       await user.updateDisplayName(_nameCtrl.text.trim());
       
-      // Save additional data to Firestore
+      // Save the other details
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'displayName': _nameCtrl.text.trim(),
         'email': user.email,
@@ -92,7 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SnackBar(content: Text('profile_updated'.tr())),
         );
         Navigator.pop(context);
-        _loadUserData(); // Reload data
+        _loadUserData(); // reload
       }
     } catch (e) {
       if (mounted) {
@@ -105,6 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  // Pick the date of birth
   Future<void> _selectDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -121,6 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  // Open the edit profile form
   void _showEditProfileModal() {
     showModalBottomSheet(
       context: context,
@@ -237,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // Account section with user profile inline
+          // Account
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -298,7 +304,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Account section
+          // Account settings
           _SectionHeader('account_settings'.tr()),
           _SettingsTile(
             icon: Icons.admin_panel_settings_rounded,
@@ -328,7 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _SettingsTile(
             icon: Icons.language_rounded,
             label: 'language'.tr(),
-            // Each language in its own name, so people can find theirs
+            // Show each language in its own name
             trailing: Text(
                 switch (context.locale.languageCode) {
                   'id' => 'Bahasa Indonesia',
@@ -374,7 +380,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Sign out
+          // Log out
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -386,7 +392,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 side: const BorderSide(color: AppColors.alertRed),
               ),
               onPressed: () async {
-                // Ask first: a stray tap should not sign the user out
+                // Ask first, so a stray tap does not log out
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
@@ -415,6 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
+// Section title
 class _SectionHeader extends StatelessWidget {
   final String title;
   const _SectionHeader(this.title);
@@ -436,6 +443,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+// One settings row
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -469,6 +477,7 @@ class _SettingsTile extends StatelessWidget {
   }
 }
 
+// One profile row
 class _ProfileRow extends StatelessWidget {
   final IconData icon;
   final String label;

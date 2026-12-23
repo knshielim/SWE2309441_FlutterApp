@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Accent colours for shortcuts, so each one is easy to tell apart at a glance.
+// Shortcut colours
 class ShortcutColors {
   static const Color teal = AppColors.primaryTeal;
   static const Color indigo = Color(0xFF6366F1);
@@ -11,6 +11,7 @@ class ShortcutColors {
   static const Color slate = Color(0xFF475569);
 }
 
+// One shortcut
 class ShortcutItem {
   final IconData icon;
   final String label;
@@ -29,6 +30,7 @@ class ShortcutItem {
   });
 }
 
+// Round icon
 class _IconBadge extends StatelessWidget {
   final ShortcutItem item;
   final double size;
@@ -55,7 +57,7 @@ class _IconBadge extends StatelessWidget {
   }
 }
 
-/// A single compact row of round shortcuts that scrolls sideways if it does not fit.
+// Row of round shortcuts that scrolls sideways
 class ShortcutStrip extends StatelessWidget {
   final List<ShortcutItem> items;
   const ShortcutStrip({super.key, required this.items});
@@ -106,7 +108,7 @@ class ShortcutStrip extends StatelessWidget {
   }
 }
 
-/// A white card listing tools as rows: icon, title, one-line description and an arrow.
+// Card listing tools as rows
 class ShortcutList extends StatelessWidget {
   final List<ShortcutItem> items;
   const ShortcutList({super.key, required this.items});
@@ -131,6 +133,7 @@ class ShortcutList extends StatelessWidget {
     );
   }
 
+  // One row
   Widget _row(ShortcutItem item) {
     return Semantics(
       button: true,

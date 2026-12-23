@@ -13,6 +13,7 @@ import '../services/pet_service.dart';
 import '../services/selected_pet_service.dart';
 import '../theme/app_theme.dart';
 
+// Connect the collar over Bluetooth
 class CollarConnectionScreen extends StatefulWidget {
   const CollarConnectionScreen({super.key});
 
@@ -20,6 +21,7 @@ class CollarConnectionScreen extends StatefulWidget {
   State<CollarConnectionScreen> createState() => _CollarConnectionScreenState();
 }
 
+// Finds and connects the collar
 class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
   bool _isScanning = false;
   bool _isConnecting = false;
@@ -260,6 +262,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
     );
   }
 
+  // Look for nearby collars
   Future<void> _startScan() async {
     setState(() {
       _isScanning = true;
@@ -289,6 +292,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
     }
   }
 
+  // Connect to the collar and set it up
   Future<void> _connectToDevice(DiscoveredCollar device) async {
     final pet = await _resolveSelectedPet();
     if (pet == null || pet.id == null) {
@@ -352,7 +356,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
     }
   }
 
-  // 32 random bytes as 64 hex characters.
+  // Make a random secret code for the collar
   String _generateDeviceToken() {
     final rng = Random.secure();
     return List.generate(32, (_) => rng.nextInt(256))
@@ -360,6 +364,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
         .join();
   }
 
+  // Find the pet that is selected
   Future<Pet?> _resolveSelectedPet() async {
     final snap = await PetService.getPetsStream().first;
     final pets = snap.docs
@@ -451,6 +456,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
     );
   }
 
+  // Turn an error into a message for the user
   String _mapError(Object e) {
     final key = e is StateError ? e.message : e.toString();
     switch (key) {
@@ -472,6 +478,7 @@ class _CollarConnectionScreenState extends State<CollarConnectionScreen> {
     }
   }
 
+  // Show that the collar is connected
   void _showConnectionSuccessDialog(String collarId) {
     showDialog(
       context: context,

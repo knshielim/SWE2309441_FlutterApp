@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+// About page
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -18,7 +19,7 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Logo/Icon
+              // Logo
               Center(
                 child: Container(
                   width: 100,
@@ -166,6 +167,7 @@ class AboutScreen extends StatelessWidget {
   }
 }
 
+// One feature row
 class _FeatureItem extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -219,6 +221,7 @@ class _FeatureItem extends StatelessWidget {
   }
 }
 
+// One contact row
 class _ContactItem extends StatelessWidget {
   final IconData icon;
   final String label;

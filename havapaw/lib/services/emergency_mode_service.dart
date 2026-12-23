@@ -4,44 +4,39 @@ import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 import 'live_share_service.dart';
 
-/// The collar's most recent GPS position.
+// The collar's last GPS position
 class PetLocation {
   final double latitude;
   final double longitude;
   final DateTime time;
   const PetLocation(this.latitude, this.longitude, this.time);
 
+  // Google Maps link to this spot
   String get mapsUrl =>
       'https://maps.google.com/?q=${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)}';
 }
 
-// Emergency status levels
+// Emergency levels
 enum EmergencyLevel {
   none,
   warning,
   critical,
 }
 
-/// Emergency mode for a lost or seriously unwell pet.
-///
-/// It marks the pet as in an emergency (stored on the pet's document, so every
-/// device signed in to the account sees it) and finds the collar's last GPS
-/// position. Turning it on also starts a live-location link (see LiveShareService) that the
-/// owner sends to their emergency contacts by SMS or WhatsApp; turning it off ends the link.
-/// The app cannot send an SMS by itself, so the owner taps send for each contact.
+// Emergency mode for a lost or very sick pet. It marks the pet as in an emergency, finds its last GPS
+// position and starts a live location link to send to emergency contacts.
 class EmergencyModeService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // The pet's record in Firebase
   static DocumentReference<Map<String, dynamic>>? _petDoc(String petId) {
     final uid = _auth.currentUser?.uid;
     if (uid == null || petId.isEmpty) return null;
     return _db.collection('users').doc(uid).collection('pets').doc(petId);
   }
 
-  /// Turns emergency mode on. Throws if it could not be saved.
-  /// Returns false when emergency mode is on but the live-location link could not be
-  /// created (the share sheet then sends the last known position instead).
+  // Turn emergency mode on. Returns false if the live link could not be made
   static Future<bool> activateEmergencyMode({
     required String petId,
     required EmergencyLevel level,
@@ -71,12 +66,11 @@ class EmergencyModeService {
     }
   }
 
-  /// Turns emergency mode off. Throws if it could not be saved.
+  // Turn emergency mode off
   static Future<void> deactivateEmergencyMode(String petId) async {
     final doc = _petDoc(petId);
     if (doc == null) throw StateError('not_signed_in');
-    // End the link first, so contacts stop seeing the location. If that fails the
-    // owner must know, so the error is passed on and emergency mode stays on.
+    // Stop the live link first so contacts stop seeing the location
     await LiveShareService.stop(petId);
     await doc.update({
       'emergencyMode': false,
@@ -85,8 +79,7 @@ class EmergencyModeService {
     });
   }
 
-  /// Looks back through the pet's recent readings for the latest one that had a GPS fix.
-  /// Returns null when the collar has not had a fix (e.g. it has only been used indoors).
+  // Find the last reading with a GPS position, or null if there is none
   static Future<PetLocation?> findLastKnownLocation(String petId) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return null;
@@ -110,7 +103,7 @@ class EmergencyModeService {
     return null;
   }
 
-  /// Live emergency status for a pet.
+  // Live emergency status for a pet
   static Stream<Map<String, dynamic>> getEmergencyStatus(String petId) {
     final doc = _petDoc(petId);
     if (doc == null) return Stream.value({});

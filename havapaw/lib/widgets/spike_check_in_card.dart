@@ -1,4 +1,4 @@
-// Asks the owner what the pet is doing when heart rate or temperature spikes
+// Asks the owner what the pet is doing when a reading jumps
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../models/collar_data.dart';
@@ -7,6 +7,7 @@ import '../models/spike_check.dart';
 import '../services/journal_service.dart';
 import '../theme/app_theme.dart';
 
+// Check-in card
 class SpikeCheckInCard extends StatelessWidget {
   final CollarData reading;
   final String petId;
@@ -21,6 +22,7 @@ class SpikeCheckInCard extends StatelessWidget {
     required this.reason,
   });
 
+  // The question
   String get _question {
     final value = reason == SpikeReason.temperature
         ? '${reading.temperature?.toStringAsFixed(1)} °C'
@@ -29,6 +31,7 @@ class SpikeCheckInCard extends StatelessWidget {
     return key.tr(namedArgs: {'pet': petName, 'value': value});
   }
 
+  // Save the answer
   Future<void> _answer(BuildContext context, String tag) async {
     try {
       await JournalService.addCheckIn(JournalEntry(
@@ -69,6 +72,7 @@ class SpikeCheckInCard extends StatelessWidget {
     );
   }
 
+  // Before answering
   Widget _questionView(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,6 +106,7 @@ class SpikeCheckInCard extends StatelessWidget {
     );
   }
 
+  // After answering
   Widget _answeredView(JournalEntry answered) {
     final worrying = answered.tag == 'resting' || answered.tag == 'unsure';
     return Row(

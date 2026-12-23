@@ -1,31 +1,25 @@
-// Turns the machine-learning model's label into a plain sentence that agrees
-// with the "Why this status?" checks.
-//
-// The model learned "stressed" and "anomaly" from examples where the pet was
-// still AND had moved much less than usual. A pet that is simply having a
-// quiet, restful day can match that pattern even though its heart rate,
-// temperature and blood oxygen are all normal. Testers found it confusing to
-// see "Anomaly" next to "All readings are normal", so when no vital sign is
-// out of range the result is explained instead of shown as a warning.
+// Turns the AI model's result into a plain sentence. A quiet day can look like "stressed" to the model, so if
+// all vital signs are normal we explain it calmly instead of showing a warning.
 import '../services/ml_health_classifier_service.dart';
 import 'alert_explanation.dart';
 
+// Whether the message is calm or worrying
 enum MlTone { calm, concern }
 
+// Plain sentence for the AI model's result
 class MlExplanation {
-  /// Translation key for the sentence. Every key takes the named arg {pet};
-  /// 'ml_says_unusual' also takes {items}.
+  // Text key for the sentence
   final String key;
   final MlTone tone;
 
-  /// True when the model's raw label (stressed / anomaly) was softened
-  /// because the vital signs do not back it up.
+  // True when the model's warning was toned down because the vital signs are normal
   final bool softened;
 
   const MlExplanation(this.key, this.tone, {this.softened = false});
 
   static const vitalKeys = {'why_heart_rate', 'why_temperature', 'why_spo2'};
 
+  // Pick the sentence for the model's result
   static MlExplanation from(PetActivityState state, List<ExplanationFactor> factors) {
     switch (state) {
       case PetActivityState.resting:
@@ -43,7 +37,7 @@ class MlExplanation {
     }
   }
 
-  /// The vital signs that are out of range, as translation keys.
+  // Vital signs that are out of range
   static List<String> flaggedVitals(List<ExplanationFactor> factors) =>
       [for (final f in AlertExplanation.flagged(factors)) if (vitalKeys.contains(f.key)) f.key];
 }

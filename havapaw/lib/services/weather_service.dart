@@ -1,8 +1,9 @@
-// Local weather from Open-Meteo (free, no API key) for the heat warning
+// Local weather (Open-Meteo, free) for the heat warning
 import 'dart:convert';
 import 'dart:io';
 import 'package:geolocator/geolocator.dart';
 
+// Current weather
 class WeatherNow {
   final double airTempC;
   final double feelsLikeC;
@@ -11,6 +12,7 @@ class WeatherNow {
 
   const WeatherNow({required this.airTempC, required this.feelsLikeC, required this.humidity, required this.fetchedAt});
 
+  // Read the weather reply
   static WeatherNow? fromOpenMeteo(Map<String, dynamic> json, DateTime now) {
     final c = json['current'];
     if (c is! Map) return null;
@@ -22,12 +24,13 @@ class WeatherNow {
   }
 }
 
+// Gets the weather, saved for 30 minutes
 class WeatherService {
   static const _cacheFor = Duration(minutes: 30);
   static WeatherNow? _cached;
   static String? _cachedPlace;
 
-  // Uses the pet's last GPS fix, or else the phone's location
+  // Use the pet's last GPS spot, or the phone's location
   static Future<WeatherNow?> current({double? latitude, double? longitude}) async {
     var lat = latitude, lng = longitude;
     if (lat == null || lng == null) {
@@ -66,6 +69,7 @@ class WeatherService {
     }
   }
 
+  // The phone's location, if allowed
   static Future<Position?> _phonePosition() async {
     try {
       final permission = await Geolocator.checkPermission();

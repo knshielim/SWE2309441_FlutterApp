@@ -1,18 +1,19 @@
 import 'collar_data.dart';
 import 'collar_wear.dart';
 
+// One day's totals for a pet
 class DailySummary {
   static const int restingStepsCutoff = 150;
 
-  final String date; // local day, YYYY-MM-DD
+  final String date; // day, as YYYY-MM-DD
   final int stepsSum;
   final int stepsN;
   final double restHrSum;
   final int restHrN;
-  final int activeN; // readings with more than restingStepsCutoff steps
-  final int offBodyN; // readings taken while the collar was off the pet
+  final int activeN; // readings where the pet was moving
+  final int offBodyN; // readings while the collar was off
 
-  // The collar uploads every 30 s
+  // The collar sends a reading every 30 seconds
   static const double minutesPerReading = 0.5;
 
   const DailySummary({
@@ -25,11 +26,13 @@ class DailySummary {
     this.offBodyN = 0,
   });
 
+  // Minutes the pet was active
   int get activeMinutes => (activeN * minutesPerReading).round();
 
-  // Average steps per reading (the collar counts steps over its last 5 minutes).
+  // Average steps per reading
   double? get avgStepsPerReading => stepsN > 0 ? stepsSum / stepsN : null;
 
+  // Average heart rate while resting
   double? get restingHeartRate => restHrN > 0 ? restHrSum / restHrN : null;
 
   factory DailySummary.fromMap(Map<String, dynamic> map, String docId) {
@@ -44,11 +47,13 @@ class DailySummary {
     );
   }
 
+  // Turn a date into a day key like 2026-12-22
   static String dayKey(DateTime t) {
     final d = t.toLocal();
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
+  // Build daily totals from raw readings
   static List<DailySummary> fromReadings(Iterable<CollarData> readings) {
     final seen = <String>{};
     final steps = <String, List<int>>{};

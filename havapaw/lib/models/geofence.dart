@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+// A safe zone on the map
 class Geofence {
   final String? id;
   final String petId;
   final String name;
   final double latitude;
   final double longitude;
-  final double radius; // in meters
+  final double radius; // metres
   final bool isActive;
   final DateTime createdAt;
 
@@ -21,7 +22,7 @@ class Geofence {
     required this.createdAt,
   });
 
-  // Converts this geofence to a map for Firebase storage.
+  // Turn into data for Firebase
   Map<String, dynamic> toMap() {
     return {
       'petId': petId,
@@ -34,7 +35,7 @@ class Geofence {
     };
   }
 
-  // Creates a Geofence from Firebase document data.
+  // Make a safe zone from Firebase data
   factory Geofence.fromMap(Map<String, dynamic> map, String docId) {
     return Geofence(
       id: docId,
@@ -48,7 +49,7 @@ class Geofence {
     );
   }
 
-  // createdAt is a Firestore Timestamp for new zones and an ISO string for older ones
+  // Read the created date (old and new zones save it differently)
   static DateTime _parseDate(dynamic value) {
     if (value is Timestamp) return value.toDate();
     if (value is String) return DateTime.tryParse(value) ?? DateTime.now();

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 
+// Change password or email
 class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen({super.key});
 
@@ -11,16 +12,17 @@ class AccountSettingsScreen extends StatefulWidget {
   State<AccountSettingsScreen> createState() => _AccountSettingsScreenState();
 }
 
+// Account settings page
 class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   final _auth = FirebaseAuth.instance;
   final _formKey = GlobalKey<FormState>();
   
-  // Password fields
+  // Password boxes
   final _currentPasswordCtrl = TextEditingController();
   final _newPasswordCtrl = TextEditingController();
   final _confirmPasswordCtrl = TextEditingController();
   
-  // Email fields
+  // Email box
   final _emailCtrl = TextEditingController();
   final _emailPasswordCtrl = TextEditingController();
   
@@ -43,6 +45,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     super.dispose();
   }
 
+  // Change the password
   Future<void> _changePassword() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -51,14 +54,14 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       final user = _auth.currentUser;
       if (user == null) return;
       
-      // Reauthenticate
+      // Confirm it is really the user
       final credential = EmailAuthProvider.credential(
         email: user.email!,
         password: _currentPasswordCtrl.text,
       );
       await user.reauthenticateWithCredential(credential);
       
-      // Update password
+      // Save the new password
       await user.updatePassword(_newPasswordCtrl.text);
       
       if (mounted) {
@@ -78,6 +81,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     }
   }
 
+  // Change the email
   Future<void> _changeEmail() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -86,14 +90,14 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       final user = _auth.currentUser;
       if (user == null) return;
       
-      // Reauthenticate
+      // Confirm it is really the user
       final credential = EmailAuthProvider.credential(
         email: user.email!,
         password: _emailPasswordCtrl.text,
       );
       await user.reauthenticateWithCredential(credential);
       
-      // Update email
+      // Send a link to confirm the new email
       await user.verifyBeforeUpdateEmail(_emailCtrl.text.trim());
       
       if (mounted) {
@@ -112,6 +116,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     }
   }
 
+  // Empty the password boxes
   void _clearPasswordFields() {
     _currentPasswordCtrl.clear();
     _newPasswordCtrl.clear();
@@ -131,7 +136,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // Tab selector
+          // Password / email tabs
           Container(
             decoration: BoxDecoration(
               color: AppColors.lightTeal,
@@ -192,6 +197,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     );
   }
 
+  // Password form
   Widget _buildPasswordForm() {
     return Form(
       key: _formKey,
@@ -253,6 +259,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     );
   }
 
+  // Email form
   Widget _buildEmailForm() {
     return Form(
       key: _formKey,

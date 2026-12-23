@@ -7,7 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import 'collar_ble_protocol.dart';
 
-// A BLE collar seen during scanning.
+// A collar found by the Bluetooth scan
 class DiscoveredCollar {
   final String remoteId;
   final String name;
@@ -22,7 +22,7 @@ class DiscoveredCollar {
   });
 }
 
-// Payload written to the ESP32 over BLE so it can join WiFi and write Firestore.
+// Wi-Fi details sent to the collar
 class CollarProvisionPayload {
   final String wifiSsid;
   final String wifiPassword;
@@ -38,6 +38,7 @@ class CollarProvisionPayload {
     required this.deviceId,
   });
 
+  // Turn into text to send
   String toJsonString() => jsonEncode({
         'ssid': wifiSsid,
         'pass': wifiPassword,
@@ -47,13 +48,14 @@ class CollarProvisionPayload {
       });
 }
 
-// Real BLE scan / connect / WiFi-provision flow for HavaPaw ESP32 collars.
+// Finds the collar and sets up its Wi-Fi over Bluetooth
 class Esp32BleService {
   Esp32BleService._();
 
   static StreamSubscription<List<ScanResult>>? _scanSub;
   static final Map<String, DiscoveredCollar> _found = {};
 
+  // Whether Bluetooth is on
   static Future<bool> isBluetoothOn() async {
     try {
       return await FlutterBluePlus.isSupported &&
@@ -63,7 +65,7 @@ class Esp32BleService {
     }
   }
 
-  // Requests platform permissions needed for BLE scanning.
+  // Ask for Bluetooth permissions
   static Future<bool> ensurePermissions() async {
     final permissions = <Permission>[
       Permission.bluetoothScan,
@@ -77,11 +79,11 @@ class Esp32BleService {
     final locationOk =
         statuses[Permission.locationWhenInUse]?.isGranted ?? false;
 
-    // Location is required on many Android versions for BLE scan results.
+    // Android needs location to scan
     return scanOk && connectOk && locationOk;
   }
 
-  // Starts a scan and emits the growing list of likely collar devices.
+  // Scan and keep updating the list of collars
   static Stream<List<DiscoveredCollar>> scan({
     Duration timeout = const Duration(seconds: 12),
   }) async* {
@@ -114,7 +116,7 @@ class Esp32BleService {
             : r.device.platformName;
         if (!CollarBleProtocol.isLikelyCollarName(name) &&
             name.trim().isEmpty) {
-          // Still allow unnamed devices that advertise our service UUID.
+          // Also allow collars without a name
           final hasService = r.advertisementData.serviceUuids.any(
             (u) =>
                 u.str.toLowerCase() ==
@@ -151,7 +153,7 @@ class Esp32BleService {
       androidUsesFineLocation: true,
     );
 
-    // Yield current list as a broadcast-like stream via controller.
+    // Send the list as it grows
     yield* controller.stream;
 
     await Future<void>.delayed(timeout);
@@ -159,7 +161,7 @@ class Esp32BleService {
     if (!controller.isClosed) await controller.close();
   }
 
-  // One-shot helper: scan for [timeout] and return whatever was found.
+  // Scan for a while and return what was found
   static Future<List<DiscoveredCollar>> scanOnce({
     Duration timeout = const Duration(seconds: 12),
   }) async {
@@ -223,6 +225,7 @@ class Esp32BleService {
     return list;
   }
 
+  // Stop scanning
   static Future<void> stopScan() async {
     try {
       await FlutterBluePlus.stopScan();
@@ -233,6 +236,7 @@ class Esp32BleService {
     _scanSub = null;
   }
 
+  // Send Wi-Fi details to the collar and link it to the pet
   static Future<String> provisionAndBind({
     required DiscoveredCollar collar,
     required CollarProvisionPayload payload,
@@ -332,7 +336,7 @@ class Esp32BleService {
       }
 
       final jsonBytes = utf8.encode(effectivePayload.toJsonString());
-      // Each write must fit the negotiated MTU (MTU - 3 bytes of data)
+      // Send in small pieces that fit
       final chunk = (device.mtuNow - 3).clamp(20, 160);
       for (var i = 0; i < jsonBytes.length; i += chunk) {
         final end =
@@ -348,7 +352,7 @@ class Esp32BleService {
         try {
           await statusCompleter.future.timeout(timeout);
         } on TimeoutException {
-          // Provision write succeeded; ESP32 may still connect to WiFi offline.
+          // Sent fine; the collar may still be joining Wi-Fi
           debugPrint('Status timeout — binding anyway');
         } catch (e) {
           rethrow;
@@ -356,7 +360,7 @@ class Esp32BleService {
           await statusSub?.cancel();
         }
       } else {
-        // No status characteristic — wait briefly then assume success.
+        // No status from the collar, wait a bit and carry on
         await Future<void>.delayed(const Duration(seconds: 3));
       }
 

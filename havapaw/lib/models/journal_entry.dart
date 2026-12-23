@@ -1,16 +1,17 @@
-// Health journal: owner check-ins, notes and weight logs for one pet
+// Health journal entry: a check-in, note or weight
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+// One entry in the health journal
 class JournalEntry {
   static const kindCheckIn = 'checkin';
   static const kindNote = 'note';
   static const kindWeight = 'weight';
 
-  // Answers to "what is your pet doing?" when a reading spikes
+  // Answers to "what is your pet doing?"
   static const checkInTags = ['playing', 'resting', 'stressed', 'ate', 'unsure'];
 
-  // Quick tags for owner notes
+  // Quick tags for notes
   static const noteTags = ['vet_visit', 'vaccination', 'ate_less', 'vomited', 'new_food', 'other'];
 
   final String? id;
@@ -37,6 +38,7 @@ class JournalEntry {
     required this.createdAt,
   });
 
+  // Turn into data for Firebase
   Map<String, dynamic> toMap() => {
         'petId': petId,
         'kind': kind,
@@ -67,7 +69,7 @@ class JournalEntry {
     );
   }
 
-  // ML label implied by a check-in answer (used by export_collar_readings.py)
+  // Activity label that matches a check-in answer
   static String? mlLabelFor(String tag) {
     switch (tag) {
       case 'playing':
@@ -79,6 +81,7 @@ class JournalEntry {
     }
   }
 
+  // Icon for an entry
   static IconData iconFor(String kind, String tag) {
     if (kind == kindWeight) return Icons.monitor_weight_rounded;
     switch (tag) {

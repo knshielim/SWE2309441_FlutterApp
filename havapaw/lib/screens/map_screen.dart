@@ -21,6 +21,7 @@ import '../utils/map_defaults.dart';
 import 'settings_screen.dart';
 import 'collar_connection_screen.dart';
 
+// Map tab
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -28,13 +29,14 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-// Keeps map coordinates inside valid latitude and longitude ranges.
+// Keep a map point inside valid limits
 LatLng _clampCoordinates(double lat, double lng) {
   final clampedLat = lat.clamp(-85.0, 85.0);
   final clampedLng = lng.clamp(-180.0, 180.0);
   return LatLng(clampedLat, clampedLng);
 }
 
+// Shows the pet, you and the safe zone on the map
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   Position? _currentPosition;
@@ -45,7 +47,7 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
   }
 
-  // Gets the user's current GPS location and centers the map.
+  // Get the phone's location and centre the map
   Future<void> _getCurrentLocation() async {
     setState(() => _isLoadingLocation = true);
     try {
@@ -112,6 +114,7 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  // Open the safe zone form
   void _showGeofenceForm({required String petId, List<Geofence>? geofences}) {
     showModalBottomSheet(
       context: context,
@@ -143,7 +146,7 @@ class _MapScreenState extends State<MapScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header with user profile
+            // Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -176,7 +179,7 @@ class _MapScreenState extends State<MapScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Safe zone toggle
+            // Safe zone button
             ValueListenableBuilder<int>(
               valueListenable: SelectedPetService.notifier,
               builder: (context, _, child) {
@@ -209,7 +212,7 @@ class _MapScreenState extends State<MapScreen> {
                                 petLocation.latitude.isFinite &&
                                 petLocation.longitude.isFinite;
 
-                            // Check if pet is outside geofence
+                            // Is the pet outside the safe zone?
                             bool isOutside = false;
                             if (geofences.isNotEmpty && hasPetLocation) {
                               isOutside = !GeofenceService.isPetWithinGeofence(petLocation, geofences.first);
@@ -258,7 +261,7 @@ class _MapScreenState extends State<MapScreen> {
                                             ],
                                           ),
                                         ),
-                                        // A labelled button: an icon alone is easy to miss
+                                        // Button with a label, easier to notice
                                         const SizedBox(width: 8),
                                         if (hasActiveGeofence)
                                           OutlinedButton.icon(
@@ -376,7 +379,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  // Shows a placeholder when no pets are added yet.
+  // Shown when there are no pets
   Widget _buildPlaceholderMap() {
     return Container(
       decoration: BoxDecoration(
@@ -411,7 +414,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  // Builds the live map with geofence circles and location markers.
+  // Live map with the safe zone and markers
   Widget _buildInteractiveMap(Pet pet, List<Geofence> geofences, LatLng? petLocation) {
     final hasUserLocation = _currentPosition != null &&
         _currentPosition!.latitude.isFinite &&
@@ -420,7 +423,7 @@ class _MapScreenState extends State<MapScreen> {
         petLocation.latitude.isFinite &&
         petLocation.longitude.isFinite;
 
-    // Red pin when the pet has left its safe zone (and the owner has not started a walk)
+    // Red pin when the pet is outside the safe zone
     final petOutside = hasPetLocation &&
         geofences.isNotEmpty &&
         !GeofenceService.isPetWithinGeofence(petLocation, geofences.first) &&
@@ -432,7 +435,7 @@ class _MapScreenState extends State<MapScreen> {
     if (hasPetLocation) {
       mapCenter = petLocation;
       mapZoom = kFocusedMapZoom;
-      // Move map to pet location
+      // Move the map to the pet
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _mapController.move(petLocation, kFocusedMapZoom);
       });
@@ -482,7 +485,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
               ),
-              // Geofence circles
+              // Safe zone circles
               CircleLayer(
                 circles: geofences.map((geofence) {
                   final lat = geofence.latitude;
@@ -491,7 +494,7 @@ class _MapScreenState extends State<MapScreen> {
                   return safeZoneCircle(_clampCoordinates(lat, lng), geofence.radius);
                 }).whereType<CircleMarker>().toList(),
               ),
-              // Geofence center markers
+              // Safe zone centre markers
               MarkerLayer(
                 markers: geofences.map((geofence) {
                   final lat = geofence.latitude;
@@ -516,7 +519,7 @@ class _MapScreenState extends State<MapScreen> {
                   );
                 }).whereType<Marker>().toList(),
               ),
-              // User location marker
+              // Your location
               if (hasUserLocation)
                 MarkerLayer(
                   markers: [
@@ -531,7 +534,7 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                   ],
                 ),
-              // Pet location marker
+              // Pet's location
               if (hasPetLocation)
                 MarkerLayer(
                   markers: [
@@ -552,7 +555,7 @@ class _MapScreenState extends State<MapScreen> {
                 ),
             ],
           ),
-          // What each colour on the map means
+          // Map key
           if (hasPetLocation || hasUserLocation)
             Positioned(
               left: 10,
@@ -567,7 +570,7 @@ class _MapScreenState extends State<MapScreen> {
                 child: MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty),
               ),
             ),
-          // Floating action button to recenter
+          // Re-centre button
           Positioned(
             right: 16,
             bottom: 16,
@@ -593,6 +596,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 }
 
+// Tip on how to set the pet's location
 class _MapLocationHint extends StatelessWidget {
   final VoidCallback onSetPetLocation;
 
@@ -647,6 +651,7 @@ class _MapLocationHint extends StatelessWidget {
   }
 }
 
+// Card showing an address
 class _LocationCard extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -658,6 +663,7 @@ class _LocationCard extends StatefulWidget {
   State<_LocationCard> createState() => _LocationCardState();
 }
 
+// Loads the address
 class _LocationCardState extends State<_LocationCard> {
   String _address = 'Loading...';
 
@@ -667,6 +673,7 @@ class _LocationCardState extends State<_LocationCard> {
     _loadAddress();
   }
 
+  // Look up the address for a location
   Future<void> _loadAddress() async {
     if (widget.petLocation == null) {
       setState(() => _address = 'not_set'.tr());
@@ -722,6 +729,7 @@ class _LocationCardState extends State<_LocationCard> {
   }
 }
 
+// Safe zone form
 class _GeofenceFormSheet extends StatefulWidget {
   final String petId;
   final List<Geofence>? existingGeofences;
@@ -737,6 +745,7 @@ class _GeofenceFormSheet extends StatefulWidget {
   State<_GeofenceFormSheet> createState() => _GeofenceFormSheetState();
 }
 
+// Add or edit a safe zone
 class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
@@ -753,7 +762,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     _nameCtrl = TextEditingController(text: 'Home');
     _radiusCtrl = TextEditingController(text: '100');
 
-    // Load first existing geofence if available
+    // Fill in the existing zone
     if (widget.existingGeofences != null && widget.existingGeofences!.isNotEmpty) {
       _editingGeofence = widget.existingGeofences!.first;
       _nameCtrl.text = _editingGeofence!.name;
@@ -774,6 +783,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     super.dispose();
   }
 
+  // Save the safe zone
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedLocation == null) {
@@ -814,6 +824,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     }
   }
 
+  // Delete the safe zone
   Future<void> _delete() async {
     if (_editingGeofence?.id == null) return;
 
@@ -841,6 +852,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
     }
   }
 
+  // Search for a place
   Future<void> _searchLocation(String query) async {
     if (query.trim().isEmpty) return;
 
@@ -895,7 +907,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
           ),
           const SizedBox(height: 12),
 
-          // Location search bar
+          // Search box
           TextField(
             decoration: InputDecoration(
               hintText: 'search_location'.tr(),
@@ -916,7 +928,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                       _mapController.move(_selectedLocation!, 15);
                     }
                   } catch (e) {
-                    // Silently fail
+                    // Ignore errors
                   }
                 },
               ),
@@ -931,7 +943,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
           ),
           const SizedBox(height: 12),
 
-          // Map for location selection
+          // Map to pick the spot
           SizedBox(
             height: 220,
             child: Stack(
@@ -1002,7 +1014,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
                       ),
                   ],
                 ),
-                // Current location button
+                // My location button
                 Positioned(
                   right: 8,
                   bottom: 8,
@@ -1039,7 +1051,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
 
           const SizedBox(height: 16),
 
-          // Form fields
+          // Form
           Expanded(
             child: SingleChildScrollView(
               child: Form(
@@ -1115,7 +1127,7 @@ class _GeofenceFormSheetState extends State<_GeofenceFormSheet> {
             ),
           ),
 
-          // Always on screen, so there is no need to scroll down to save or delete
+          // Save and Delete always visible at the bottom
           Container(
             padding: EdgeInsets.only(top: 12, bottom: 12 + MediaQuery.of(context).viewPadding.bottom),
             decoration: const BoxDecoration(

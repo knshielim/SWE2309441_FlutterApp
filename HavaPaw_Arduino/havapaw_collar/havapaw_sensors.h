@@ -1,5 +1,5 @@
 #pragma once
-// Collar sensors: heart rate, SpO2, temperature, steps, battery
+// Collar sensors: heart rate, oxygen, temperature, steps, battery
 #include <stdint.h>
 
 static const float    STEP_THRESHOLD_G       = 0.18f;  // |a| must exceed its slow average by this much
@@ -11,7 +11,7 @@ static const float    RHYTHM_TOLERANCE       = 0.3f;   // each gap may differ fr
 static const int      STEP_WINDOW_MIN        = 5;
 static const uint32_t STEP_MIN_ELAPSED_MS    = 60000;  // do not report steps in the first minute after boot
 
-// MAX30102 skin/fur contact and plausibility limits
+// Heart-rate sensor limits
 static const uint32_t IR_CONTACT_THRESHOLD   = 50000;  // below this the sensor is not on skin
 static const int      HR_MIN_BPM             = 40;
 static const int      HR_MAX_BPM             = 250;
@@ -21,23 +21,25 @@ static const float    TEMP_OFFSET_C          = 0.0f;
 static const float    TEMP_MIN_C             = 20.0f;
 static const float    TEMP_MAX_C             = 45.0f;
 
-// Optional battery monitor. -1 = not wired, the battery field is then not sent.
+// Battery pin, -1 if not wired
 static const int      BATTERY_ADC_PIN        = 34;     // -1 = no battery divider fitted
 static const float    BATTERY_DIVIDER_RATIO  = 2.0f;   // (R1+R2)/R2 of your divider
 
-// pure logic
+// Logic only
 
-// Median of the last 5 values: removes the occasional wild heart-rate result.
+// Middle value of the last 5, to drop odd heart-rate results
 struct MedianFilter {
   int v[5];
   int n = 0;
   int head = 0;
   void clear() { n = 0; head = 0; }
+  // Add a value
   void add(int x) {
     v[head] = x;
     head = (head + 1) % 5;
     if (n < 5) n++;
   }
+  // Middle value
   int median() const {
     int tmp[5];
     for (int i = 0; i < n; i++) tmp[i] = v[i];
@@ -50,9 +52,8 @@ struct MedianFilter {
   }
 };
 
-// Counts steps only while the movement is rhythmic, like walking or trotting.
-// Single bumps, shaking and fidgeting (e.g. a dog playing on a lap) produce peaks with irregular
-// gaps, so they never reach STEPS_TO_CONFIRM peaks in a row and are not counted.
+// Counts steps only when the movement has a steady rhythm, like walking, so shaking and fidgeting are not
+// counted
 struct StepDetector {
   float baseline = 1.0f;     // slow average of |a| (about 1 g, gravity)
   bool  aboveThreshold = false;
@@ -64,7 +65,7 @@ struct StepDetector {
 
   void resetRun() { runLength = 0; confirmed = false; lastGapMs = 0; }
 
-  // A peak that keeps the rhythm going: gap within limits and similar to the previous gap.
+  // A peak that keeps the rhythm
   bool continuesRhythm(uint32_t gap) const {
     if (gap > MAX_STEP_INTERVAL_MS) return false;
     if (lastGapMs == 0) return true;
@@ -72,8 +73,7 @@ struct StepDetector {
     return ratio >= 1.0f - RHYTHM_TOLERANCE && ratio <= 1.0f / (1.0f - RHYTHM_TOLERANCE);
   }
 
-  // magG = sqrt(ax^2 + ay^2 + az^2) in g. Returns how many steps to add now (0 most of the time;
-  // STEPS_TO_CONFIRM when a run is first confirmed, then 1 per step while the rhythm continues).
+  // Returns how many steps to add now
   uint32_t update(float magG, uint32_t nowMs) {
     baseline += 0.02f * (magG - baseline);          // ~1 s time constant at 50 Hz
     float dev = magG - baseline;
@@ -113,6 +113,7 @@ struct StepDetector {
   }
 };
 
+// Steps over the last few minutes
 struct StepWindow {
   static const int BINS = 16;                       // supports windows up to 16 minutes
   static const uint32_t BIN_MS = 60000;
@@ -124,6 +125,7 @@ struct StepWindow {
 
   void begin(uint32_t nowMs) { startMs = binStartMs = nowMs; started = true; }
 
+  // Move the time window forward
   void advance(uint32_t nowMs) {
     if (!started) begin(nowMs);
     int guard = 0;
@@ -139,6 +141,7 @@ struct StepWindow {
 
   uint32_t elapsedMs(uint32_t nowMs) const { return nowMs - startMs; }
 
+  // Steps in the window
   uint32_t total(uint32_t nowMs) {
     advance(nowMs);
     uint32_t sum = 0;
@@ -150,7 +153,7 @@ struct StepWindow {
   }
 };
 
-// hardware (ESP32 only)
+// Hardware (ESP32 only)
 #ifndef HAVAPAW_HOST_TEST
 
 #include <Arduino.h>
@@ -172,6 +175,7 @@ struct StepWindow {
 
 #define SENSOR_DEBUG_PRINT 1   // 1 = print one line every 2 s to the Serial Monitor
 
+// Latest sensor values
 struct SensorSnapshot {
   bool     mpuOk = false;
   float    ax = 0, ay = 0, az = 0;      // g, latest sample
@@ -196,7 +200,7 @@ static bool g_ppgOk = false, g_mpuOk = false, g_dsOk = false;
 static SemaphoreHandle_t g_mutex = nullptr;
 static SensorSnapshot g_snap;
 
-// state used only by the sensor task
+// Used only by the sensor task
 static uint32_t g_irBuf[100], g_redBuf[100];
 static int g_bufFill = 0;              // samples currently held (0..100)
 static int g_newSinceCalc = 0;
@@ -213,12 +217,14 @@ static bool g_dsConverting = false;
 static uint32_t g_dsRequestMs = 0, g_lastTempOkMs = 0;
 static float g_lastTemp = 0;
 
+// Clear the heart-rate data
 static void ppgReset() {
   g_bufFill = 0;
   g_newSinceCalc = 0;
   g_hrMedian.clear();
 }
 
+// Read the heart-rate sensor
 static void ppgService(uint32_t nowMs) {
   g_ppg.check();                                    // pull new samples from the sensor FIFO
   while (g_ppg.available()) {
@@ -261,6 +267,7 @@ static void ppgService(uint32_t nowMs) {
   }
 }
 
+// Read the temperature
 static void tempService(uint32_t nowMs) {
   if (!g_dsOk) return;
   if (!g_dsConverting && (nowMs - g_dsRequestMs >= 5000 || g_dsRequestMs == 0)) {
@@ -277,6 +284,7 @@ static void tempService(uint32_t nowMs) {
   }
 }
 
+// Battery level in percent
 static int readBatteryPct() {
   if (BATTERY_ADC_PIN < 0) return -1;
   float v = analogReadMilliVolts(BATTERY_ADC_PIN) * BATTERY_DIVIDER_RATIO / 1000.0f;
@@ -284,6 +292,7 @@ static int readBatteryPct() {
   return pct < 0 ? 0 : (pct > 100 ? 100 : pct);
 }
 
+// Background task that reads the sensors
 static void sensorTask(void *) {
   uint32_t lastDebugMs = 0;
   TickType_t lastWake = xTaskGetTickCount();
@@ -338,6 +347,7 @@ static void sensorTask(void *) {
   }
 }
 
+// Start the sensors
 static void sensorsBegin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(400000);

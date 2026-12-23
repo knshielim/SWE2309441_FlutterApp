@@ -1,7 +1,8 @@
-// This week vs last week, from daily summaries, alerts and journal entries
+// This week compared with last week
 import 'daily_summary.dart';
 import 'journal_entry.dart';
 
+// Weekly summary numbers
 class WeeklySummary {
   final double? restingHr;
   final double? previousRestingHr;
@@ -23,12 +24,13 @@ class WeeklySummary {
     this.daysWithData = 0,
   });
 
-  // Percentage change in activity vs last week, null if either week has no steps
+  // Change in activity from last week, in percent
   double? get activityChangePct {
     if (avgSteps == null || previousAvgSteps == null || previousAvgSteps == 0) return null;
     return (avgSteps! - previousAvgSteps!) / previousAvgSteps! * 100;
   }
 
+  // Change in resting heart rate from last week
   double? get restingHrChange =>
       restingHr != null && previousRestingHr != null ? restingHr! - previousRestingHr! : null;
 

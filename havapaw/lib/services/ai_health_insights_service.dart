@@ -4,7 +4,7 @@ import '../models/daily_summary.dart';
 import '../models/pet.dart';
 import 'health_intelligence_service.dart';
 
-// AI-generated insight categories
+// Insight types
 enum InsightCategory {
   health,
   behavior,
@@ -13,11 +13,12 @@ enum InsightCategory {
   general,
 }
 
+// One health insight
 class HealthInsight {
   final String title;
   final String description;
   final InsightCategory category;
-  final double confidence; // 0.0 to 1.0
+  final double confidence; // 0 to 1
   final List<String> recommendations;
   final DateTime generatedAt;
 
@@ -31,9 +32,9 @@ class HealthInsight {
   });
 }
 
-// Service for AI-powered health insights using LLM-like analysis
+// Health insights worked out with simple rules (not an AI model)
 class AIHealthInsightsService {
-  // Generate comprehensive health insights using rule-based AI
+  // Make all the insights
   static Future<List<HealthInsight>> generateHealthInsights(
     Pet pet,
     List<CollarData> recentData,
@@ -44,38 +45,38 @@ class AIHealthInsightsService {
 
     if (recentData.isEmpty) return insights;
 
-    // Analyze heart rate patterns
+    // Heart rate
     insights.addAll(_analyzeHeartRatePatterns(pet, recentData));
 
-    // Analyze activity patterns
+    // Activity
     insights.addAll(_analyzeActivityPatterns(pet, recentData, historicalData, summaries));
 
-    // Analyze temperature patterns
+    // Temperature
     insights.addAll(_analyzeTemperaturePatterns(pet, recentData));
 
-    // Analyze sleep/rest patterns
+    // Rest
     insights.addAll(_analyzeRestPatterns(pet, recentData));
 
-    // Generate exercise recommendations
+    // Exercise tips
     insights.addAll(_generateExerciseRecommendations(pet, recentData));
 
-    // Generate nutrition insights
+    // Food tips
     insights.addAll(_generateNutritionInsights(pet, recentData));
 
-    // Sort by confidence
+    // Most certain first
     insights.sort((a, b) => b.confidence.compareTo(a.confidence));
 
     return insights;
   }
 
-  // Analyze heart rate patterns for anomalies
+  // Look at heart rate
   static List<HealthInsight> _analyzeHeartRatePatterns(
     Pet pet,
     List<CollarData> data,
   ) {
     final insights = <HealthInsight>[];
 
-    // Readings without a heart rate (sensor not settled) are skipped, not counted as 0 BPM.
+    // Skip readings with no heart rate
     final heartRates = data
         .map((d) => d.heartRate?.toDouble())
         .whereType<double>()
@@ -85,7 +86,7 @@ class AIHealthInsightsService {
     final avgHeartRate = heartRates.reduce((a, b) => a + b) / heartRates.length;
     final variance = _calculateVariance(heartRates, avgHeartRate);
 
-    // High heart rate variability
+    // Heart rate changes a lot
     if (variance > 100) {
       insights.add(HealthInsight(
         title: 'ins_hrv_t'.tr(),
@@ -101,7 +102,7 @@ class AIHealthInsightsService {
       ));
     }
 
-    // Consistently elevated heart rate
+    // Heart rate stays high
     if (avgHeartRate > HealthIntelligenceService.getIndividualizedHeartRateThreshold(pet)) {
       insights.add(HealthInsight(
         title: 'ins_hhr_t'.tr(),
@@ -117,7 +118,7 @@ class AIHealthInsightsService {
       ));
     }
 
-    // Bradycardia (low heart rate)
+    // Heart rate too low
     if (avgHeartRate < 60 && pet.type.toLowerCase() == 'dog') {
       insights.add(HealthInsight(
         title: 'ins_lhr_t'.tr(),
@@ -136,7 +137,7 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Analyze activity patterns
+  // Look at activity
   static List<HealthInsight> _analyzeActivityPatterns(
     Pet pet,
     List<CollarData> recentData,
@@ -147,7 +148,7 @@ class AIHealthInsightsService {
 
     if (recentData.isEmpty) return insights;
 
-    // Historical average steps per reading, from the daily summaries when given.
+    // Usual steps per reading
     double? avgHistoricalSteps;
     if (summaries != null) {
       final n = summaries.fold<int>(0, (a, s) => a + s.stepsN);
@@ -160,7 +161,7 @@ class AIHealthInsightsService {
     final recentSteps = recentData.map((d) => d.steps ?? 0).toList();
     final avgRecentSteps = recentSteps.reduce((a, b) => a + b) / recentSteps.length;
 
-    // Compare with historical data
+    // Compare with usual activity
     if (avgHistoricalSteps != null && avgHistoricalSteps > 0) {
       final changePercentage = ((avgRecentSteps - avgHistoricalSteps) / avgHistoricalSteps) * 100;
 
@@ -193,7 +194,7 @@ class AIHealthInsightsService {
       }
     }
 
-    // Sedentary behavior detection
+    // Not moving much
     if (avgRecentSteps < 1000) {
       insights.add(HealthInsight(
         title: 'ins_actlow_t'.tr(),
@@ -212,7 +213,7 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Analyze temperature patterns
+  // Look at temperature
   static List<HealthInsight> _analyzeTemperaturePatterns(
     Pet pet,
     List<CollarData> data,
@@ -224,7 +225,7 @@ class AIHealthInsightsService {
     final temperatures = data.map((d) => d.temperature ?? 0.0).toList();
     final avgTemp = temperatures.reduce((a, b) => a + b) / temperatures.length;
 
-    // Elevated temperature
+    // Temperature high
     if (avgTemp > HealthIntelligenceService.getIndividualizedTemperatureThreshold(pet)) {
       insights.add(HealthInsight(
         title: 'ins_temphi_t'.tr(),
@@ -240,7 +241,7 @@ class AIHealthInsightsService {
       ));
     }
 
-    // Temperature fluctuations
+    // Temperature changes a lot
     final tempVariance = _calculateVariance(temperatures, avgTemp);
     if (tempVariance > 0.5) {
       insights.add(HealthInsight(
@@ -260,7 +261,7 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Analyze rest/sleep patterns
+  // Look at rest
   static List<HealthInsight> _analyzeRestPatterns(
     Pet pet,
     List<CollarData> data,
@@ -269,7 +270,7 @@ class AIHealthInsightsService {
 
     if (data.length < 5) return insights;
 
-    // Estimate rest periods based on low activity
+    // Count low-activity readings as rest
     final lowActivityCount = data.where((d) => (d.steps ?? 0) < 50).length;
     final restPercentage = (lowActivityCount / data.length) * 100;
 
@@ -304,7 +305,7 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Generate exercise recommendations
+  // Exercise tips
   static List<HealthInsight> _generateExerciseRecommendations(
     Pet pet,
     List<CollarData> data,
@@ -316,7 +317,7 @@ class AIHealthInsightsService {
     final age = HealthIntelligenceService.calculatePetAge(pet.birthday);
     final weight = pet.weight;
 
-    // Age-appropriate exercise recommendations
+    // Tips by age
     if (age < 1) {
       insights.add(HealthInsight(
         title: 'ins_puppy_t'.tr(),
@@ -345,7 +346,7 @@ class AIHealthInsightsService {
       ));
     }
 
-    // Weight-based exercise recommendations
+    // Tips by weight
     if (weight > 30) {
       insights.add(HealthInsight(
         title: 'ins_weight_t'.tr(),
@@ -364,7 +365,7 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Generate nutrition insights
+  // Food tips
   static List<HealthInsight> _generateNutritionInsights(
     Pet pet,
     List<CollarData> data,
@@ -375,7 +376,7 @@ class AIHealthInsightsService {
         ? data.map((d) => d.calories ?? 0).reduce((a, b) => a + b) / data.length
         : 0.0;
 
-    // Calorie needs estimation
+    // Daily calories
     final estimatedCalories = _estimateDailyCalories(pet);
     
     if (avgCalories > 0 && estimatedCalories > 0) {
@@ -413,13 +414,13 @@ class AIHealthInsightsService {
     return insights;
   }
 
-  // Estimate daily calorie needs based on pet profile
+  // Estimate daily calories
   static double _estimateDailyCalories(Pet pet) {
     final weight = pet.weight;
     final age = HealthIntelligenceService.calculatePetAge(pet.birthday);
     final petType = pet.type.toLowerCase();
 
-    // RER (Resting Energy Rate) calculation
+    // Calories needed at rest
     double rer;
     if (petType == 'cat') {
       rer = 70 * (weight * weight * weight).toDouble();
@@ -427,22 +428,22 @@ class AIHealthInsightsService {
       rer = 70 * (weight * 0.75);
     }
 
-    // Activity multiplier
-    double multiplier = 1.6; // Average activity
-    if (age < 1) multiplier = 3.0; // Growing
-    else if (age > 7) multiplier = 1.2; // Senior
+    // Adjust for activity
+    double multiplier = 1.6; // average
+    if (age < 1) multiplier = 3.0; // young
+    else if (age > 7) multiplier = 1.2; // senior
 
     return rer * multiplier;
   }
 
-  // Calculate variance for statistical analysis
+  // Work out the variance
   static double _calculateVariance(List<double> values, double mean) {
     if (values.isEmpty) return 0.0;
     final squaredDiffs = values.map((v) => (v - mean) * (v - mean));
     return squaredDiffs.reduce((a, b) => a + b) / values.length;
   }
 
-  // Generate natural language health summary (simulated LLM response)
+  // Write a short health summary (from rules, not AI)
   static String generateHealthSummary(
     Pet pet,
     List<HealthInsight> insights,

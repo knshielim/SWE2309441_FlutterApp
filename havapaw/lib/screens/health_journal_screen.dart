@@ -1,4 +1,4 @@
-// Health journal: weekly summary, weight chart and a timeline of alerts, check-ins and notes
+// Health journal: weekly summary, weight chart and timeline
 import '../utils/validators.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -11,6 +11,7 @@ import '../services/daily_summary_service.dart';
 import '../services/journal_service.dart';
 import '../theme/app_theme.dart';
 
+// Health journal page
 class HealthJournalScreen extends StatelessWidget {
   final String petId;
   final String petName;
@@ -88,7 +89,7 @@ class HealthJournalScreen extends StatelessWidget {
     );
   }
 
-  // Alerts and journal entries together, newest first, with a header per day
+  // Alerts and entries together, newest first, grouped by day
   List<Widget> _buildTimeline(List<JournalEntry> entries, List<AlertRecord> alerts) {
     final items = <_TimelineItem>[
       for (final e in entries) _TimelineItem(time: e.createdAt, entry: e),
@@ -113,6 +114,7 @@ class HealthJournalScreen extends StatelessWidget {
     return widgets;
   }
 
+  // Show the add menu
   void _showAddMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -143,6 +145,7 @@ class HealthJournalScreen extends StatelessWidget {
     );
   }
 
+  // Show the note form
   void _showNoteSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -152,6 +155,7 @@ class HealthJournalScreen extends StatelessWidget {
     );
   }
 
+  // Ask for the pet's weight
   void _showWeightDialog(BuildContext context) {
     final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -192,6 +196,7 @@ class HealthJournalScreen extends StatelessWidget {
   }
 }
 
+// One item in the timeline
 class _TimelineItem {
   final DateTime time;
   final JournalEntry? entry;
@@ -200,6 +205,7 @@ class _TimelineItem {
   _TimelineItem({required this.time, this.entry, this.alert});
 }
 
+// Shows one timeline item
 class _TimelineTile extends StatelessWidget {
   final _TimelineItem item;
   final String petId;
@@ -274,7 +280,7 @@ class _TimelineTile extends StatelessWidget {
       ),
     );
 
-    // Owner entries can be removed by swiping; alerts stay
+    // Swipe to delete your own entries (alerts stay)
     if (entry == null || entry.id == null) return tile;
     return Dismissible(
       key: ValueKey(entry.id),
@@ -302,6 +308,7 @@ class _TimelineTile extends StatelessWidget {
   }
 }
 
+// This week's summary card
 class _WeeklySummaryCard extends StatelessWidget {
   final WeeklySummary summary;
   final String petName;
@@ -357,6 +364,7 @@ class _WeeklySummaryCard extends StatelessWidget {
   }
 }
 
+// One number in the summary
 class _Stat extends StatelessWidget {
   final String label;
   final String value;
@@ -382,6 +390,7 @@ class _Stat extends StatelessWidget {
   }
 }
 
+// Weight chart
 class _WeightChart extends StatelessWidget {
   final List<JournalEntry> weights;
 
@@ -460,6 +469,7 @@ class _WeightChart extends StatelessWidget {
   }
 }
 
+// Note form
 class _NoteSheet extends StatefulWidget {
   final String petId;
 
@@ -469,6 +479,7 @@ class _NoteSheet extends StatefulWidget {
   State<_NoteSheet> createState() => _NoteSheetState();
 }
 
+// Write and save a note
 class _NoteSheetState extends State<_NoteSheet> {
   final _controller = TextEditingController();
   String _tag = JournalEntry.noteTags.first;
@@ -481,6 +492,7 @@ class _NoteSheetState extends State<_NoteSheet> {
     super.dispose();
   }
 
+  // Save the note
   Future<void> _save() async {
     final text = _controller.text.trim();
     if (text.isEmpty) {

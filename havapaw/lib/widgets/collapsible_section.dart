@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 
-/// A titled section whose content can be shown or hidden by tapping the header.
-/// The open/closed choice is remembered per [storageKey] on this device.
+// Section that opens and closes when you tap its title (remembered on this phone)
 class CollapsibleSection extends StatefulWidget {
   final String storageKey;
   final IconData icon;
   final String title;
   final Widget child;
   final bool initiallyExpanded;
-  final Widget? badge; // e.g. a count, shown next to the arrow
-  final bool forceOpen; // open now even if it was closed last time (e.g. opened from a shortcut)
+  final Widget? badge; // e.g. a count
+  final bool forceOpen; // open it even if it was closed last time
 
   const CollapsibleSection({
     super.key,
@@ -28,9 +27,11 @@ class CollapsibleSection extends StatefulWidget {
   State<CollapsibleSection> createState() => _CollapsibleSectionState();
 }
 
+// Opens and closes the section
 class _CollapsibleSectionState extends State<CollapsibleSection> {
   late bool _expanded = widget.forceOpen || widget.initiallyExpanded;
 
+  // Where the open/closed choice is saved
   String get _prefsKey => 'section_open_${widget.storageKey}';
 
   @override
@@ -47,6 +48,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
         .catchError((Object e) => debugPrint('CollapsibleSection: $e'));
   }
 
+  // Open or close
   void _toggle() {
     setState(() => _expanded = !_expanded);
     SharedPreferences.getInstance()
@@ -130,7 +132,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
   }
 }
 
-/// The same heading style as [CollapsibleSection], for sections that always stay open.
+// Section title that does not close
 class SectionHeader extends StatelessWidget {
   final IconData icon;
   final String title;

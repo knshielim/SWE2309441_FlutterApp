@@ -1,5 +1,4 @@
-// Full-screen view of one trend chart. The owner can zoom in on a part of
-// the chart to see every reading, and tap a point for its exact value.
+// Full-screen chart. Zoom in to see every reading and tap a point for its value
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/trend_chart.dart';
 
+// Full-screen trend chart
 class TrendDetailScreen extends StatefulWidget {
   final TrendSeries series;
 
@@ -17,10 +17,13 @@ class TrendDetailScreen extends StatefulWidget {
   State<TrendDetailScreen> createState() => _TrendDetailScreenState();
 }
 
+// Handles zooming the chart
 class _TrendDetailScreenState extends State<TrendDetailScreen> {
   late RangeValues _view;
 
+  // Chart limits
   TrendAxis get _axis => widget.series.axis;
+  // Full width of the chart
   double get _full => _axis.maxX - _axis.minX;
 
   @override
@@ -29,6 +32,7 @@ class _TrendDetailScreenState extends State<TrendDetailScreen> {
     _view = RangeValues(_axis.minX, _axis.maxX);
   }
 
+  // Zoom to a width, keeping the middle
   void _setSpan(double span) {
     span = span.clamp(min(_axis.minSpan, _full), _full);
     final centre = (_view.start + _view.end) / 2;
@@ -45,6 +49,7 @@ class _TrendDetailScreenState extends State<TrendDetailScreen> {
     setState(() => _view = RangeValues(max(start, _axis.minX), end));
   }
 
+  // Move or resize the zoom with the slider
   void _onSlider(RangeValues v) {
     if (v.end - v.start < min(_axis.minSpan, _full)) return;
     setState(() => _view = v);

@@ -5,16 +5,18 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'notification_service.dart';
 import 'session_monitor.dart';
 
-// Handles user login, registration, and profile updates.
+// Sign up, log in, log out and profile changes
 class AuthService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final GoogleSignIn _googleSignIn = GoogleSignIn();
 
+  // The signed-in user
   static User? get currentUser => _auth.currentUser;
+  // Tells the app when the user signs in or out
   static Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  // Creates a new account with email and password.
+  // Create an account
   static Future<UserCredential?> register({
     required String name,
     required String email,
@@ -33,7 +35,7 @@ class AuthService {
     return cred;
   }
 
-  // Signs in with email and password.
+  // Log in with email and password
   static Future<UserCredential?> login({
     required String email,
     required String password,
@@ -44,14 +46,14 @@ class AuthService {
     );
   }
 
-  // Signs out the current user.
+  // Log out
   static Future<void> signOut() async {
     await SessionMonitor.markManualSignOut(email: _auth.currentUser?.email);
     await NotificationService.removeTokenForCurrentUser();
     await _auth.signOut();
   }
 
-  // Gets the user's display name from Firestore.
+  // Get the user's name
   static Future<String> getUserName() async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return '';
@@ -59,7 +61,7 @@ class AuthService {
     return doc.data()?['name'] ?? '';
   }
 
-  // Updates the user's name in Firebase Auth and Firestore.
+  // Change the user's name
   static Future<void> updateProfile({required String name}) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -68,12 +70,12 @@ class AuthService {
     await _auth.currentUser!.updateDisplayName(name);
   }
 
-  // Sends a password reset email.
+  // Send a password reset email
   static Future<void> resetPassword({required String email}) async {
     await _auth.sendPasswordResetEmail(email: email);
   }
 
-  // Signs in with a Google account.
+  // Log in with Google
   static Future<UserCredential?> signInWithGoogle() async {
     final googleUser = await _googleSignIn.signIn();
     if (googleUser == null) return null;

@@ -2,11 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Plain-language answers to the questions new owners ask most.
+// Answers to common questions
 class FAQScreen extends StatelessWidget {
   const FAQScreen({super.key});
 
-  // Each entry is (icon, translation number): faq_q{n} / faq_a{n}
+  // Icon and question number for each item
   static const _items = <(IconData, int)>[
     (Icons.pets_rounded, 1),
     (Icons.flag_rounded, 2),
@@ -43,6 +43,7 @@ class FAQScreen extends StatelessWidget {
   }
 }
 
+// One question and answer
 class _FAQItem extends StatelessWidget {
   final IconData icon;
   final String question;

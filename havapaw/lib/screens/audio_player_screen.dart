@@ -3,6 +3,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 
+// Calming sounds player
 class AudioPlayerScreen extends StatefulWidget {
   const AudioPlayerScreen({super.key});
 
@@ -10,6 +11,7 @@ class AudioPlayerScreen extends StatefulWidget {
   State<AudioPlayerScreen> createState() => _AudioPlayerScreenState();
 }
 
+// Plays calming sounds
 class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlaying = false;
@@ -34,6 +36,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     _initAudioPlayer();
   }
 
+  // Listen for the track length and position
   void _initAudioPlayer() {
     _audioPlayer.onDurationChanged.listen((duration) {
       setState(() => _duration = duration);
@@ -52,6 +55,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     });
   }
 
+  // Play a sound
   Future<void> _playAudio(String path) async {
     try {
       await _audioPlayer.play(AssetSource(path));
@@ -65,14 +69,17 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     }
   }
 
+  // Pause
   Future<void> _pauseAudio() async {
     await _audioPlayer.pause();
   }
 
+  // Resume
   Future<void> _resumeAudio() async {
     await _audioPlayer.resume();
   }
 
+  // Stop
   Future<void> _stopAudio() async {
     await _audioPlayer.stop();
     setState(() {
@@ -81,6 +88,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     });
   }
 
+  // Show a duration as mm:ss
   String _formatDuration(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
     final minutes = twoDigits(duration.inMinutes.remainder(60));
@@ -106,7 +114,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Current playing info
+            // Now playing
             if (_currentTrack.isNotEmpty) ...[
               Container(
                 width: double.infinity,
@@ -160,7 +168,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    // Playback controls
+                    // Play controls
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -188,7 +196,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
               ),
               const SizedBox(height: 24),
             ],
-            // Audio tracks list
+            // List of sounds
             Text(
               'available_tracks'.tr(),
               style: const TextStyle(

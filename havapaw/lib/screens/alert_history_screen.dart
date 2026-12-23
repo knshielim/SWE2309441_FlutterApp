@@ -4,11 +4,12 @@ import '../theme/app_theme.dart';
 import '../services/alert_history_service.dart';
 import '../widgets/collar_status_bar.dart';
 
+// List of past alerts
 class AlertHistoryScreen extends StatefulWidget {
-  /// Opens on the tab for this alert type (e.g. from a tapped notification).
+  // Tab to open first
   final String? initialType;
 
-  /// Scrolls to and highlights this alert.
+  // Alert to scroll to and highlight
   final String? highlightAlertId;
 
   const AlertHistoryScreen({super.key, this.initialType, this.highlightAlertId});
@@ -17,6 +18,7 @@ class AlertHistoryScreen extends StatefulWidget {
   State<AlertHistoryScreen> createState() => _AlertHistoryScreenState();
 }
 
+// Shows past alerts in tabs
 class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
   late AlertCategory _category =
       widget.initialType == null ? AlertCategory.all : AlertCategory.forType(widget.initialType!);
@@ -24,6 +26,7 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
   bool _scrolled = false;
   late final Stream<List<AlertRecord>> _alerts = AlertHistoryService.streamAlerts();
 
+  // Icon and title for each tab
   static (IconData, String) _tab(AlertCategory c) => switch (c) {
         AlertCategory.all => (Icons.notifications_rounded, 'alerts_tab_all'),
         AlertCategory.health => (Icons.favorite_rounded, 'alerts_tab_health'),
@@ -31,6 +34,7 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
         AlertCategory.collar => (Icons.battery_alert_rounded, 'alerts_tab_collar'),
       };
 
+  // Scroll to the highlighted alert
   void _scrollToHighlight() {
     if (_scrolled || widget.highlightAlertId == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -71,7 +75,7 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
           _scrollToHighlight();
           return Column(
             children: [
-              // Tabs: All / Health / Location / Collar, with a count on each
+              // Tabs: All, Health, Location, Collar
               SizedBox(
                 height: 52,
                 child: ListView(
@@ -145,12 +149,14 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
   }
 }
 
+// One alert in the list
 class _AlertTile extends StatelessWidget {
   final AlertRecord alert;
-  final bool highlighted; // the alert whose notification was tapped
+  final bool highlighted; // the alert the user tapped
 
   const _AlertTile({super.key, required this.alert, this.highlighted = false});
 
+  // Icon for an alert type
   static IconData _iconFor(String type) {
     switch (type) {
       case 'highHeartRate':
@@ -169,6 +175,7 @@ class _AlertTile extends StatelessWidget {
     }
   }
 
+  // Colour for an alert type
   static Color _colorFor(String type) {
     switch (type) {
       case 'highHeartRate':
@@ -185,6 +192,7 @@ class _AlertTile extends StatelessWidget {
     }
   }
 
+  // Show the date and time
   static String _formatDate(BuildContext context, DateTime t) {
     final l = MaterialLocalizations.of(context);
     return '${l.formatShortMonthDay(t)}, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
@@ -268,6 +276,7 @@ class _AlertTile extends StatelessWidget {
   }
 }
 
+// Helpful / not helpful button
 class _FeedbackButton extends StatelessWidget {
   final AlertRecord alert;
   final String value;
@@ -282,7 +291,7 @@ class _FeedbackButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       visualDensity: VisualDensity.compact,
-      // Tapping the selected rating again clears it.
+      // Tap again to clear the rating
       onPressed: () => AlertHistoryService.setFeedback(alert.id, selected ? null : value),
       icon: Icon(icon, size: 20, color: selected ? AppColors.primaryTeal : AppColors.textGrey.withValues(alpha: 0.5)),
     );

@@ -13,21 +13,22 @@ import '../services/emergency_mode_service.dart';
 import '../services/live_share_service.dart';
 import '../theme/app_theme.dart';
 
-/// Message sent to contacts. Kept separate so it can be tested.
+// Message sent to contacts
 String emergencyMessage(String petName, String url) =>
     'emergency_live_message'.tr(namedArgs: {'name': petName, 'url': url});
 
+// SMS link
 Uri smsUri(EmergencyContact c, String message) =>
     Uri.parse('sms:${c.smsNumber}?body=${Uri.encodeComponent(message)}');
 
+// WhatsApp link
 Uri whatsappUri(EmergencyContact c, String message) =>
     Uri.parse('https://wa.me/${c.whatsappNumber}?text=${Uri.encodeComponent(message)}');
 
-/// Short reason for a failed Firebase call, e.g. "permission-denied".
+// Short error reason, e.g. "permission-denied"
 String _errorCode(Object e) => e is FirebaseException ? e.code : e.runtimeType.toString();
 
-/// The pet's last known position for the fallback message: the collar's last
-/// GPS fix, otherwise this phone's position. Null when neither is available.
+// Last known spot: the collar's GPS, or else the phone's location
 Future<PetLocation?> _fallbackLocation(String petId) async {
   try {
     final collar = await EmergencyModeService.findLastKnownLocation(petId);
@@ -51,17 +52,14 @@ Future<PetLocation?> _fallbackLocation(String petId) async {
   }
 }
 
-/// Opens the sheet that sends the live-location link to the owner's emergency contacts.
-/// Starts sharing first if it is not running yet. If the live link cannot be created
-/// (no internet, or the server rules are not deployed), the last known position is
-/// sent instead, so the owner can always tell their contacts where the pet is.
+// Open the sheet to send the location to contacts. If the live link fails, send the last known spot instead
 Future<void> showEmergencyShareSheet(BuildContext context, {required String petId, required String petName}) async {
   String message;
   String? problem;
   try {
     final token =
         await LiveShareService.currentToken(petId) ?? await LiveShareService.start(petId: petId, petName: petName);
-    // The phone's position stands in until the collar has a GPS fix
+    // Use the phone's location until the collar has GPS
     unawaited(LiveShareService.savePhonePosition(token));
     message = emergencyMessage(petName, LiveShareService.urlFor(token));
   } catch (e) {
@@ -89,15 +87,17 @@ Future<void> showEmergencyShareSheet(BuildContext context, {required String petI
   );
 }
 
+// Share sheet with the contacts
 class _ShareSheet extends StatelessWidget {
   final String petName;
   final String message;
 
-  /// Set when the live link failed and the last known position is sent instead.
+  // Set when the live link failed
   final String? problem;
 
   const _ShareSheet({required this.petName, required this.message, this.problem});
 
+  // Open SMS or WhatsApp
   Future<void> _open(BuildContext context, Uri uri) async {
     var ok = false;
     try {
@@ -200,7 +200,7 @@ class _ShareSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // One button per row: side by side, the longer labels were squeezed and wrapped
+                // One button per row so the labels fit
                 _SheetButton(
                   icon: Icons.person_add_alt_1_rounded,
                   label: contacts.isEmpty ? 'ec_add'.tr() : 'emergency_contacts'.tr(),
@@ -230,7 +230,7 @@ class _ShareSheet extends StatelessWidget {
   }
 }
 
-/// Full-width outlined button with its icon and label centred together.
+// Full-width button
 class _SheetButton extends StatelessWidget {
   final IconData icon;
   final String label;

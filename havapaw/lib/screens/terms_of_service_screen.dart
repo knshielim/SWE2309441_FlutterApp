@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 
+// Terms of service page
 class TermsOfServiceScreen extends StatelessWidget {
   const TermsOfServiceScreen({super.key});
 
@@ -66,6 +67,7 @@ class TermsOfServiceScreen extends StatelessWidget {
   }
 }
 
+// One section of text
 class _Section extends StatelessWidget {
   final String title;
   final String content;

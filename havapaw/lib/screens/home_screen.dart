@@ -39,16 +39,18 @@ import '../services/alert_history_service.dart';
 import 'vet_report_preview_screen.dart';
 import 'app_tour_screen.dart';
 
+// Main screen with the bottom tabs
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  /// Lets widgets inside a tab switch to another tab (0 Home, 1 Health, 2 Map, 3 Profile).
+  // Lets any page switch tabs (0 Home, 1 Health, 2 Map, 3 Profile)
   static final ValueNotifier<int?> tabRequest = ValueNotifier(null);
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+// Switches between the tabs
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
@@ -59,25 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
     ProfileScreen(),
   ];
 
-  // Starts background music when the home screen opens.
+  // Start the background music
   @override
   void initState() {
     super.initState();
     if (SoundService.isMusicEnabled) {
       SoundService.playBackgroundMusic();
     }
-    // A tapped alert notification opens that alert straight away
+    // Open an alert the user tapped in a notification
     NotificationService.pendingAlert.addListener(_openTappedAlert);
     HomeScreen.tabRequest.addListener(_switchTab);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTappedAlert();
-      // First time on this phone: a short tour of where everything is
+      // Show the app tour the first time
       if (NotificationService.pendingAlert.value == null) AppTourScreen.showIfFirstTime(context);
     });
   }
 
-  // Shows the right tab underneath (Map for location alerts, Health for the rest)
-  // and opens the alert history on that alert.
+  // Open the tapped alert on the right tab
   void _openTappedAlert() {
     if (!mounted || NotificationService.pendingAlert.value == null) return;
     final data = NotificationService.takePendingAlert()!;
@@ -92,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  // Switch to the tab another page asked for
   void _switchTab() {
     final i = HomeScreen.tabRequest.value;
     if (i == null || !mounted) return;
@@ -99,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _currentIndex = i);
   }
 
-  // Stops background music when leaving the home screen.
+  // Stop the background music
   @override
   void dispose() {
     HomeScreen.tabRequest.removeListener(_switchTab);
@@ -123,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ─── Home Tab ────────────────────────────────────────────────────────────────
+// Home tab
 class _HomeTab extends StatefulWidget {
   const _HomeTab();
 
@@ -131,14 +133,16 @@ class _HomeTab extends StatefulWidget {
   State<_HomeTab> createState() => _HomeTabState();
 }
 
+// Shows the home tab
 class _HomeTabState extends State<_HomeTab> {
   final _user = FirebaseAuth.instance.currentUser;
   final MapController _mapController = MapController();
-  // Home map preview: street level by default, and the owner's own zoom is kept
+  // Home map starts close up and keeps the user's zoom
   static const double _homeMapZoom = 17;
   double _homeZoom = _homeMapZoom;
   LatLng? _lastPetCenter;
 
+  // Zoom the home map in or out
   void _zoomHomeMap(double delta) {
     try {
       final cam = _mapController.camera;
@@ -149,6 +153,7 @@ class _HomeTabState extends State<_HomeTab> {
     }
   }
 
+  // Move the home map to a spot
   void _centreHomeMap(LatLng point) {
     _homeZoom = _homeMapZoom;
     try {
@@ -165,6 +170,7 @@ class _HomeTabState extends State<_HomeTab> {
     _getCurrentLocation();
   }
 
+  // Setup checklist for new users
   Widget _gettingStarted(Pet? pet) => GettingStartedCard(
         pet: pet,
         onAddPet: () => HomeScreen.tabRequest.value = 3,
@@ -173,7 +179,7 @@ class _HomeTabState extends State<_HomeTab> {
         onSetSafeZone: () => HomeScreen.tabRequest.value = 2,
       );
 
-  // Gets the user's current GPS location for the map preview.
+  // Get the phone's location for the map
   Future<void> _getCurrentLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -194,7 +200,7 @@ class _HomeTabState extends State<_HomeTab> {
         setState(() => _currentPosition = position);
       }
     } catch (e) {
-      // Silently fail for preview
+      // Ignore errors, it is only a preview
     }
   }
 
@@ -278,7 +284,7 @@ class _HomeTabState extends State<_HomeTab> {
                 final pet = pets[activePetIndex];
                 return Column(
                   children: [
-                    // Setup checklist for new users (hides itself when done)
+                    // Setup checklist (hides when done)
                     _gettingStarted(pet),
                     GestureDetector(
                       onHorizontalDragEnd: (details) {
@@ -300,7 +306,7 @@ class _HomeTabState extends State<_HomeTab> {
                     ),
                     const SizedBox(height: 12),
 
-                    // What the pet is doing right now
+                    // What the pet is doing now
                     if (pet.id != null && pet.collarId.isNotEmpty) ...[
                       StreamBuilder<CollarData?>(
                         stream: CollarDataService.getLatestCollarDataForPet(pet.id!),
@@ -310,7 +316,7 @@ class _HomeTabState extends State<_HomeTab> {
                     ] else
                       const SizedBox(height: 4),
 
-                    // One-tap shortcuts to the features that are otherwise a few screens deep
+                    // Shortcuts
                     _QuickActions(pet: pet),
                     const SizedBox(height: 16),
 
@@ -321,7 +327,7 @@ class _HomeTabState extends State<_HomeTab> {
                         builder: (context, geofenceSnapshot) {
                           final geofences = geofenceSnapshot.data ?? [];
                           
-                          // Get pet's actual location from PetLocationService
+                          // Pet's location
                           return StreamBuilder<LatLng?>(
                             stream: pet.id != null ? PetLocationService.getPetLocation(pet.id!) : Stream.value(null),
                             builder: (context, petLocationSnapshot) {
@@ -333,7 +339,7 @@ class _HomeTabState extends State<_HomeTab> {
                                   petLocation.latitude.isFinite &&
                                   petLocation.longitude.isFinite;
 
-                              // Check if pet is outside geofence
+                              // Is the pet outside the safe zone?
                               bool isOutside = false;
                               if (geofences.isNotEmpty && hasPetLocation) {
                                 isOutside = !GeofenceService.isPetWithinGeofence(petLocation, geofences.first);
@@ -344,7 +350,7 @@ class _HomeTabState extends State<_HomeTab> {
                               if (hasPetLocation) {
                                 mapCenter = petLocation;
                                 mapZoom = _homeZoom;
-                                // Follow the pet when it moves, keeping the owner's zoom level
+                                // Follow the pet when it moves
                                 if (petLocation != _lastPetCenter) {
                                   _lastPetCenter = petLocation;
                                   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -386,7 +392,7 @@ class _HomeTabState extends State<_HomeTab> {
                                                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.slateDark)),
                                           ),
                                           const SizedBox(width: 8),
-                                          // Zone status: the zone's own name when the pet is inside it
+                                          // Safe zone status
                                           if (geofences.isEmpty)
                                             _ZoneChip(icon: Icons.add_location_alt_rounded, label: 'no_safe_zone'.tr(), color: AppColors.textGrey)
                                           else if (isOutside && !isOnWalk)
@@ -427,7 +433,7 @@ class _HomeTabState extends State<_HomeTab> {
                                           initialZoom: mapZoom,
                                           minZoom: 4,
                                           maxZoom: 19,
-                                          // Pinch or double-tap to zoom; dragging is left to the page scroll
+                                          // Pinch or double-tap to zoom
                                           interactionOptions: const InteractionOptions(
                                             flags: InteractiveFlag.pinchZoom | InteractiveFlag.doubleTapZoom,
                                           ),
@@ -440,7 +446,7 @@ class _HomeTabState extends State<_HomeTab> {
                                             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                                             userAgentPackageName: 'com.havapaw.app',
                                           ),
-                                          // Geofence circles
+                                          // Safe zone circles
                                           if (geofences.isNotEmpty)
                                             CircleLayer(
                                               circles: geofences.map((g) {
@@ -450,7 +456,7 @@ class _HomeTabState extends State<_HomeTab> {
                                                 return safeZoneCircle(LatLng(lat, lng), g.radius);
                                               }).whereType<CircleMarker>().toList(),
                                             ),
-                                          // User location marker
+                                          // Your location
                                           if (hasUserLocation)
                                             MarkerLayer(
                                               markers: [
@@ -462,7 +468,7 @@ class _HomeTabState extends State<_HomeTab> {
                                                 ),
                                               ],
                                             ),
-                                          // Pet location marker
+                                          // Pet's location
                                           if (hasPetLocation)
                                             MarkerLayer(
                                               markers: [
@@ -529,7 +535,7 @@ class _HomeTabState extends State<_HomeTab> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Health score and stats from pet collar
+                    // Health score and readings
                     StreamBuilder<CollarData?>(
                       stream: pet.id != null ? CollarDataService.getLatestCollarDataForPet(pet.id!) : Stream.value(null),
                       builder: (context, snapshot) {
@@ -562,7 +568,7 @@ class _HomeTabState extends State<_HomeTab> {
 
                         final collarData = snapshot.data;
                         
-                        // Calculate health score based on collar data
+                        // Work out the health score
                         int healthScore = 100;
                         if (collarData != null) {
                           healthScore = HealthIntelligenceService.calculateHealthScore(collarData, pet);
@@ -570,12 +576,12 @@ class _HomeTabState extends State<_HomeTab> {
                         
                         return Column(
                           children: [
-                            // Collar freshness and battery
+                            // Collar status and battery
                             if (collarData != null) ...[
                               _SectionCard(child: CollarStatusBar(reading: collarData)),
                               const SizedBox(height: 16),
                             ],
-                            // Health score (unknown while the collar is offline)
+                            // Health score (unknown when the collar is offline)
                             RefreshEvery(builder: (_) {
                               final offline = collarData != null && CollarStatusBar.isStale(collarData);
                               return _SectionCard(
@@ -632,7 +638,7 @@ class _HomeTabState extends State<_HomeTab> {
                             }),
                             const SizedBox(height: 16),
 
-                            // Activity breakdown - only show if collar data is available
+                            // Activity (only with collar data)
                             if (collarData != null)
                               _SectionCard(
                                 child: Column(
@@ -652,7 +658,7 @@ class _HomeTabState extends State<_HomeTab> {
                                   ],
                                 ),
                               ),
-                            // Paired but no reading yet: the collar is joining Wi-Fi or waiting for valid sensor values
+                            // Collar paired but no reading yet
                             if (collarData == null && pet.collarId.isNotEmpty)
                               _SectionCard(
                                 child: Padding(
@@ -728,8 +734,9 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
-// ─── Quick actions ───────────────────────────────────────────────────────────
+// Shortcuts
 
+// Shortcut buttons
 class _QuickActions extends StatefulWidget {
   final Pet pet;
   const _QuickActions({required this.pet});
@@ -738,11 +745,13 @@ class _QuickActions extends StatefulWidget {
   State<_QuickActions> createState() => _QuickActionsState();
 }
 
+// Opens the shortcut pages
 class _QuickActionsState extends State<_QuickActions> {
 
+  // Open a page
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
-  // Opens a preview of the report; share and print are on that screen
+  // Open the vet report preview
   Future<void> _vetReport() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => VetReportPreviewScreen(pet: widget.pet)));
   }
@@ -797,8 +806,9 @@ class _QuickActionsState extends State<_QuickActions> {
   }
 }
 
-// ─── Reusable Widgets ─────────────────────────────────────────────────────────
+// Small helper widgets
 
+// White card
 class _SectionCard extends StatelessWidget {
   final Widget child;
   const _SectionCard({required this.child});
@@ -818,6 +828,7 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
+// Pet card with name and photo
 class _PetCard extends StatelessWidget {
   final Pet pet;
   final int totalPets;
@@ -922,6 +933,7 @@ class _PetCard extends StatelessWidget {
   }
 }
 
+// Shown when there are no pets
 class _EmptyPetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -965,6 +977,7 @@ class _EmptyPetCard extends StatelessWidget {
   }
 }
 
+// One reading box
 class _StatCard extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -999,7 +1012,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// Small round button on the home map preview (zoom in / out / centre)
+// Round button on the home map
 class _MapButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
@@ -1028,8 +1041,7 @@ class _MapButton extends StatelessWidget {
   }
 }
 
-/// Small pill beside "Current location" showing the safe-zone status. Its width is capped
-/// so a long zone name is shortened with "…" instead of pushing the title off the card.
+// Safe zone status pill (long names end with "…")
 class _ZoneChip extends StatelessWidget {
   final IconData icon;
   final String label;

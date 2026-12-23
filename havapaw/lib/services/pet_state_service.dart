@@ -4,35 +4,38 @@ import '../models/pet.dart';
 import '../widgets/collar_status_bar.dart';
 import 'health_intelligence_service.dart';
 
-/// What the pet is doing right now, in one word, worked out from the latest collar reading.
+// What the pet is doing now, in one word
 enum PetState {
   noData, // no reading yet
-  offline, // last reading is too old to describe the pet now
-  notWorn, // collar is reading room air
-  attention, // a vital is well above the pet's limit
-  watch, // a vital is a little above the pet's limit
+  offline, // last reading is too old
+  notWorn, // collar is not on the pet
+  attention, // a reading is far too high
+  watch, // a reading is a little high
   resting,
   active,
   veryActive,
 }
 
+// The pet's state and when it was measured
 class PetStateInfo {
   final PetState state;
   final DateTime? updatedAt;
 
   const PetStateInfo(this.state, this.updatedAt);
 
-  /// True for the states that describe the pet's body, as opposed to the collar.
+  // True when the state is about the pet, not the collar
   bool get isLive => state.index >= PetState.attention.index;
 }
 
+// Works out what the pet is doing
 class PetStateService {
-  /// Same cut-off the server uses to split resting from active (steps in the last 5 minutes).
+  // Fewer steps than this in 5 minutes means resting (same as the server)
   static const int restSteps = 100;
 
-  /// Above this many steps in 5 minutes the pet is running or playing.
+  // More steps than this means running or playing
   static const int veryActiveSteps = 400;
 
+  // Describe the pet from the latest reading
   static PetStateInfo describe(CollarData? reading, Pet pet, {DateTime? now}) {
     if (reading == null) return const PetStateInfo(PetState.noData, null);
     final at = reading.timestamp;

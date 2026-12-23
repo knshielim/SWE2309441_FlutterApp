@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 
+// Pick the app language
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
 
@@ -10,6 +11,7 @@ class LanguageScreen extends StatefulWidget {
   State<LanguageScreen> createState() => _LanguageScreenState();
 }
 
+// Language page
 class _LanguageScreenState extends State<LanguageScreen> {
   String _selectedLanguageCode = 'en';
 
@@ -26,12 +28,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
     _loadSavedLanguage();
   }
 
+  // Load the saved language
   Future<void> _loadSavedLanguage() async {
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString('language_code') ?? 'en';
     setState(() => _selectedLanguageCode = savedLang);
   }
 
+  // Save and switch the language
   Future<void> _saveLanguage(String code, Locale locale) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language_code', code);
@@ -80,6 +84,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
   }
 }
 
+// One language option
 class _LanguageOption extends StatelessWidget {
   final String flag;
   final String name;

@@ -18,14 +18,14 @@ const AndroidNotificationChannel _androidChannel = AndroidNotificationChannel(
   importance: Importance.max,
 );
 
-// Handles push notifications received while the app is in the background.
+// Handle notifications while the app is closed
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
 
-// Sets up Firebase and local notifications.
+// Sets up notifications
 class NotificationService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotifications =
@@ -33,22 +33,23 @@ class NotificationService {
 
   static String? fcmToken;
 
-  /// An alert notification the user tapped, waiting for the home screen to open it.
-  /// Holds the push data: type, petId and alertId.
+  // A notification the user tapped, waiting to be opened
   static final ValueNotifier<Map<String, String>?> pendingAlert = ValueNotifier(null);
 
-  /// Returns the tapped alert (if any) and clears it so it only opens once.
+  // Get the tapped alert and clear it so it opens once
   static Map<String, String>? takePendingAlert() {
     final value = pendingAlert.value;
     pendingAlert.value = null;
     return value;
   }
 
+  // Open the alert from push data
   static void _openFromData(Map<String, dynamic>? data) {
     if (data == null || data['type'] == null) return;
     pendingAlert.value = data.map((k, v) => MapEntry(k, '$v'));
   }
 
+  // Open the alert from a local notification
   static void _openFromPayload(String? payload) {
     if (payload == null || payload.isEmpty) return;
     try {
@@ -59,7 +60,7 @@ class NotificationService {
     }
   }
 
-  // Initializes notification permissions and listeners.
+  // Set up permissions and listeners
   static Future<void> initialize() async {
     await _requestPermissions();
     await _initializeLocalNotifications();
@@ -74,7 +75,7 @@ class NotificationService {
     FirebaseMessaging.instance.getInitialMessage().then(_handleInitialMessage);
   }
 
-  // Asks the user for notification permission.
+  // Ask for notification permission
   static Future<void> _requestPermissions() async {
     await _messaging.requestPermission(
       alert: true,
@@ -92,7 +93,7 @@ class NotificationService {
     }
   }
 
-  // Sets up local notification settings for Android and iOS.
+  // Set up phone notifications
   static Future<void> _initializeLocalNotifications() async {
     const initializationSettings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -105,11 +106,11 @@ class NotificationService {
 
     await _localNotifications.initialize(
       initializationSettings,
-      // Tapping a notification shown while the app was open
+      // User tapped a notification while the app was open
       onDidReceiveNotificationResponse: (r) => _openFromPayload(r.payload),
     );
 
-    // The app was started by tapping one of those notifications
+    // App was opened by tapping a notification
     try {
       final launch = await _localNotifications.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) _openFromPayload(launch!.notificationResponse?.payload);
@@ -123,7 +124,7 @@ class NotificationService {
     await androidPlugin?.createNotificationChannel(_androidChannel);
   }
 
-  // Gets the Firebase Cloud Messaging token for this device.
+  // Get this phone's notification code
   static Future<void> _getFCMToken() async {
     try {
       fcmToken = await _messaging.getToken();
@@ -132,11 +133,11 @@ class NotificationService {
         saveTokenForCurrentUser();
       });
     } catch (_) {
-      // Token may not be available on all platforms during development.
+      // Not available on every platform
     }
   }
 
-  // Stores the FCM token at users/{uid}/fcmTokens/{token}.
+  // Save this phone's notification code to the account
   static Future<void> saveTokenForCurrentUser() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final token = fcmToken;
@@ -153,10 +154,11 @@ class NotificationService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     } catch (_) {
-      // Will be retried on the next sign-in or token refresh.
+      // Will try again next time
     }
   }
 
+  // Remove this phone's notification code (on log out)
   static Future<void> removeTokenForCurrentUser() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final token = fcmToken;
@@ -173,7 +175,7 @@ class NotificationService {
     }
   }
 
-  // Shows a local notification when a push message arrives in the foreground.
+  // Show a notification while the app is open
   static Future<void> _handleForegroundMessage(RemoteMessage message) async {
     await _showLocalNotification(
       title: message.notification?.title ?? 'New Notification',
@@ -182,13 +184,13 @@ class NotificationService {
     );
   }
 
-  // Runs when the user opens the app from a notification.
+  // App opened from a notification
   static void _handleMessageOpenedApp(RemoteMessage message) => _openFromData(message.data);
 
-  // Runs when the app was opened from a terminated state via notification.
+  // App started from a notification
   static void _handleInitialMessage(RemoteMessage? message) => _openFromData(message?.data);
 
-  /// Shows a notification on this phone (used when emergency mode is turned on).
+  // Show a notification on this phone
   static Future<void> showLocal({required String title, required String body}) async {
     try {
       await _showLocalNotification(title: title, body: body);
@@ -197,7 +199,7 @@ class NotificationService {
     }
   }
 
-  // Displays a notification on the device.
+  // Show a notification
   static Future<void> _showLocalNotification({
     required String title,
     required String body,

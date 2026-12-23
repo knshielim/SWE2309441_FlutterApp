@@ -5,15 +5,15 @@ import 'package:latlong2/latlong.dart';
 
 import '../theme/app_theme.dart';
 
-/// Map colours, chosen so the pet, its safe zone and the owner never blend together.
+// Map colours that never blend together
 class MapColors {
   static const Color safeZone = Color(0xFF16A34A); // green area
   static const Color pet = Color(0xFFF97316); // orange pin
-  static const Color petOutside = AppColors.alertRed; // red pin when outside the zone
+  static const Color petOutside = AppColors.alertRed; // red pin when outside
   static const Color you = Color(0xFF2563EB); // blue dot
 }
 
-/// The safe zone as a green circle sized in metres.
+// Safe zone circle
 CircleMarker safeZoneCircle(LatLng center, double radiusMetres) => CircleMarker(
       point: center,
       radius: radiusMetres,
@@ -23,7 +23,7 @@ CircleMarker safeZoneCircle(LatLng center, double radiusMetres) => CircleMarker(
       borderStrokeWidth: 2.5,
     );
 
-/// A solid pin with a white ring and shadow, so it stands out on top of the green zone.
+// Pet pin
 class PetMapMarker extends StatelessWidget {
   final bool outside;
   final double size;
@@ -47,7 +47,7 @@ class PetMapMarker extends StatelessWidget {
   }
 }
 
-/// The owner's position: a blue dot with a soft halo.
+// Your location dot
 class YouMapMarker extends StatelessWidget {
   final double size;
 
@@ -73,7 +73,7 @@ class YouMapMarker extends StatelessWidget {
   }
 }
 
-/// Small key under a map: what each colour means.
+// Map key
 class MapLegend extends StatelessWidget {
   final bool showYou;
   final bool showZone;

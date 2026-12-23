@@ -9,9 +9,7 @@ import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import 'emergency_share_sheet.dart';
 
-/// Emergency mode: for when the pet is lost or seriously unwell.
-/// Marks the pet as in an emergency and lets the owner send the collar's
-/// last GPS position to someone else (copied as a Google Maps link).
+// Emergency mode card: turn it on when the pet is lost or very sick, and share its location
 class EmergencyCard extends StatefulWidget {
   final String petId;
   final Pet pet;
@@ -23,6 +21,7 @@ class EmergencyCard extends StatefulWidget {
   State<EmergencyCard> createState() => _EmergencyCardState();
 }
 
+// Handles the emergency card
 class _EmergencyCardState extends State<EmergencyCard> {
   PetLocation? _location;
   bool _loadingLocation = true;
@@ -37,7 +36,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
   @override
   void didUpdateWidget(EmergencyCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A new reading with a GPS fix replaces the stored position straight away.
+    // Use a new GPS reading straight away
     final r = widget.latestReading;
     if (r != null && r.latitude != null && r.longitude != null && !(r.latitude == 0 && r.longitude == 0) &&
         (_location == null || r.timestamp.isAfter(_location!.time))) {
@@ -46,6 +45,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
     if (oldWidget.petId != widget.petId) _loadLocation();
   }
 
+  // Find the last GPS position
   Future<void> _loadLocation() async {
     setState(() => _loadingLocation = true);
     PetLocation? found;
@@ -62,6 +62,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
     }
   }
 
+  // Show how long ago
   String _timeLabel(DateTime t) {
     final local = t.toLocal();
     final diff = DateTime.now().difference(local);
@@ -78,6 +79,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
     return '${DateFormat('d MMM, HH:mm').format(local)} ($ago)';
   }
 
+  // Turn emergency mode on or off
   Future<void> _toggle(bool active) async {
     if (!active) {
       final ok = await showDialog<bool>(
@@ -116,7 +118,7 @@ class _EmergencyCardState extends State<EmergencyCard> {
         );
         await _loadLocation();
         if (!linkOk) debugPrint('Emergency mode: on without a live link; the last position will be shared');
-        // Straight to telling the emergency contacts
+        // Go straight to telling the contacts
         if (mounted) await showEmergencyShareSheet(context, petId: widget.petId, petName: widget.pet.name);
       }
     } catch (e) {
@@ -129,8 +131,9 @@ class _EmergencyCardState extends State<EmergencyCard> {
     }
   }
 
+  // Share the location
   Future<void> _share({bool active = false}) async {
-    // In an emergency: send the live link to the emergency contacts
+    // In an emergency, send the live link to contacts
     if (active) {
       await showEmergencyShareSheet(context, petId: widget.petId, petName: widget.pet.name);
       return;
@@ -201,13 +204,13 @@ class _EmergencyCardState extends State<EmergencyCard> {
   }
 }
 
-/// How the emergency card looks. Kept apart from the data so it can be previewed and tested.
+// How the emergency card looks
 class EmergencyCardView extends StatelessWidget {
   final String petName;
   final bool active;
   final bool busy;
   final bool loadingLocation;
-  final String? locationLabel; // null when there is no GPS position yet
+  final String? locationLabel; // null if there is no GPS yet
   final VoidCallback onToggle;
   final VoidCallback onShare;
   final VoidCallback onRefresh;
@@ -312,7 +315,7 @@ class EmergencyCardView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Last known GPS position
+          // Last GPS position
           Container(
             padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
             decoration: BoxDecoration(

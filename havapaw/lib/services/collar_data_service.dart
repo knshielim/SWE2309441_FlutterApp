@@ -3,11 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../models/collar_data.dart';
 
-// Service for managing pet collar health and location data
+// Reads and saves collar readings
 class CollarDataService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // Latest reading for a pet
   static Stream<CollarData?> getLatestCollarDataForPet(String petId) {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -22,7 +23,7 @@ class CollarDataService {
         .snapshots(includeMetadataChanges: true)
         .map((snapshot) {
       if (snapshot.docs.isEmpty) return null;
-      // Filter for ESP32 device data only
+      // Only readings from the collar
       final esp32Data = snapshot.docs
           .map((doc) => CollarData.fromMap(doc.data(), doc.id))
           .where((data) => data.deviceId.contains('ESP32'))
@@ -33,7 +34,7 @@ class CollarDataService {
     });
   }
 
-  // Returns the most recent collar reading for the logged-in user
+  // Latest reading for the user
   static Stream<CollarData?> getLatestCollarData() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -52,7 +53,7 @@ class CollarDataService {
     });
   }
 
-  // Saves manually entered collar data to Firebase
+  // Save a reading typed in by hand
   static Future<void> saveCollarData(CollarData collarData) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -66,6 +67,7 @@ class CollarDataService {
     await _db.collection('users').doc(uid).collection('collarData').add(dataToSave);
   }
 
+  // Recent readings for a pet
   static Stream<List<CollarData>> getCollarDataForPet(String petId, {int limit = 50}) {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value([]);
@@ -86,7 +88,7 @@ class CollarDataService {
     });
   }
 
-  // Returns collar data within a time range
+  // Readings between two times
   static Stream<List<CollarData>> getCollarDataInRange(DateTime start, DateTime end) {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value([]);

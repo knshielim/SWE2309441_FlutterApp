@@ -2,16 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Keeps the selected pet in sync across Home and Profile screens.
+// Remembers which pet is selected across the app
 class SelectedPetService {
   static String? selectedPetId;
   static final ValueNotifier<int> notifier = ValueNotifier(0);
   static const String _keySelectedPetId = 'selected_pet_id';
 
-  // Tells listening widgets that the selected pet changed.
-  // Screens call ensureValidSelection while they are being built (for example after
-  // switching to an account whose pets differ from the saved selection). Notifying then
-  // would rebuild other screens in the middle of a build, so it waits for the frame to end.
+  // Tell the screens the pet changed (after drawing, if a screen is being drawn)
   static void _notify() {
     try {
       final scheduler = SchedulerBinding.instance;
@@ -20,18 +17,18 @@ class SelectedPetService {
         return;
       }
     } catch (_) {
-      // No Flutter binding (plain unit tests): notify straight away
+      // No app running (tests), tell them now
     }
     notifier.value++;
   }
 
-  // Loads the saved pet id when the app starts.
+  // Load the saved pet
   static Future<void> loadSelectedPetId() async {
     final prefs = await SharedPreferences.getInstance();
     selectedPetId = prefs.getString(_keySelectedPetId);
   }
 
-  // Saves the current pet id to device storage.
+  // Save the selected pet
   static Future<void> _saveSelectedPetId() async {
     final prefs = await SharedPreferences.getInstance();
     if (selectedPetId != null) {
@@ -41,7 +38,7 @@ class SelectedPetService {
     }
   }
 
-  // Returns the index of the currently selected pet.
+  // Position of the selected pet in the list
   static int activeIndex(List<String> petIds) {
     if (petIds.isEmpty) return 0;
     if (selectedPetId != null) {
@@ -51,7 +48,7 @@ class SelectedPetService {
     return 0;
   }
 
-  // Picks the first pet if the current selection is missing.
+  // Pick the first pet if the selected one is gone
   static void ensureValidSelection(List<String> petIds) {
     if (petIds.isEmpty) {
       if (selectedPetId != null) {
@@ -68,7 +65,7 @@ class SelectedPetService {
     }
   }
 
-  // Selects one pet by id.
+  // Select a pet
   static void selectPet(String petId) {
     if (selectedPetId == petId) return;
     selectedPetId = petId;
@@ -76,21 +73,21 @@ class SelectedPetService {
     _notify();
   }
 
-  // Selects the next pet in the list.
+  // Select the next pet
   static void selectNext(List<String> petIds) {
     if (petIds.isEmpty) return;
     final current = activeIndex(petIds);
     selectPet(petIds[(current + 1) % petIds.length]);
   }
 
-  // Selects the previous pet in the list.
+  // Select the previous pet
   static void selectPrevious(List<String> petIds) {
     if (petIds.isEmpty) return;
     final current = activeIndex(petIds);
     selectPet(petIds[(current - 1 + petIds.length) % petIds.length]);
   }
 
-  // Updates the selection after a pet is deleted.
+  // Update the selection after a pet is deleted
   static void handlePetRemoved(String removedPetId, List<String> remainingPetIds) {
     if (remainingPetIds.isEmpty) {
       if (selectedPetId != null) {

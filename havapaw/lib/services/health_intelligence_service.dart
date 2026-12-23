@@ -5,28 +5,29 @@ import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
 
-// Health status classification based on research proposal
+// Health status levels
 enum HealthStatus {
   normal,
   warning,
   critical,
 }
 
-// Alert types for context-aware health intelligence
+// Types of health alert
 enum HealthAlertType {
-  highHeartRate, // Heart rate > 140
-  stressWarning, // High heart rate + low movement
+  highHeartRate, // heart rate too high
+  stressWarning, // high heart rate while still
   lowActivity,
-  highTemperature, // Temperature above threshold
-  dehydrationRisk, // Predictive analysis
+  highTemperature, // temperature too high
+  dehydrationRisk, // possible dehydration
 }
 
+// One health alert
 class HealthAlert {
   final HealthAlertType type;
   final String message;
   final String recommendation;
   final DateTime timestamp;
-  final double severity; // 0.0 to 1.0
+  final double severity; // 0 to 1
 
   HealthAlert({
     required this.type,
@@ -37,22 +38,23 @@ class HealthAlert {
   });
 }
 
-// Service for Context-Aware Health Intelligence and Behavior Pattern Learning
+// Health checks and alerts based on the pet's own normal levels
 class HealthIntelligenceService {
-  // Thresholds based on research (can be customized per pet)
-  static const double highHeartRateThreshold = 140.0; // BPM
-  static const double highTemperatureThreshold = 39.5; // Celsius
-  // Low activity = today more than 35% below the 3-day average (Malar et al., 2026)
+  // Default limits
+  static const double highHeartRateThreshold = 140.0; // bpm
+  static const double highTemperatureThreshold = 39.5; // °C
+  // Low activity: today is over 35% below the last 3 days (Malar et al., 2026)
   static const double lowActivityThreshold = 0.65;
-  static const int learningPeriodDays = 3; // 3-day rolling average
+  static const int learningPeriodDays = 3; // days to average
   static const int minTodayReadingsForActivity = 120;
 
-  // Breed-specific heart rate ranges (BPM)
+  // Normal heart rate ranges (bpm)
   static const Map<String, Map<String, double>> breedHeartRateRanges = {
     'dog': {'min': 60.0, 'max': 140.0},
     'cat': {'min': 140.0, 'max': 220.0},
   };
 
+  // Dog size from weight
   static String dogSizeClass(double weight) {
     if (weight < 5) return 'toy';
     if (weight < 12) return 'small';
@@ -61,6 +63,7 @@ class HealthIntelligenceService {
     return 'giant';
   }
 
+  // Usual resting heart rate for this kind of pet
   static double getPopulationRestingHeartRateBaseline(Pet pet) {
     final age = calculatePetAge(pet.birthday);
     final petType = pet.type.toLowerCase();
@@ -70,7 +73,7 @@ class HealthIntelligenceService {
       base = 170.0;
     } else {
       final sizeClass = dogSizeClass(pet.weight);
-      // Real resting HR from Invoxia (toy uses small, giant uses large)
+      // Resting heart rate by size (Invoxia data)
       base = switch (sizeClass) {
         'toy' => 59.7,
         'small' => 59.7,
@@ -82,7 +85,7 @@ class HealthIntelligenceService {
     }
 
     if (age < 1) {
-      base += 15; // puppies/kittens run hotter
+      base += 15; // young pets are higher
     } else if (age > 8) {
       base -= 8;
     }
@@ -90,13 +93,13 @@ class HealthIntelligenceService {
     return base.clamp(45.0, 210.0);
   }
 
-  // Calculate Activity Index from accelerometer data (A(t) = sqrt(X² + Y² + Z²))
+  // Movement level from the motion sensor
   static double calculateActivityIndex(double? x, double? y, double? z) {
     if (x == null || y == null || z == null) return 0.0;
     return (x * x + y * y + z * z).toDouble();
   }
 
-  // Calculate age from birthday
+  // Age from the birthday
   static int calculatePetAge(String birthday) {
     try {
       final birthDate = DateTime.parse(birthday);
@@ -111,24 +114,24 @@ class HealthIntelligenceService {
     }
   }
 
-  // Get individualized heart rate threshold based on pet profile
+  // Heart rate alert limit for this pet
   static double getIndividualizedHeartRateThreshold(Pet pet) {
     final age = calculatePetAge(pet.birthday);
     final weight = pet.weight;
     final petType = pet.type.toLowerCase();
 
-    // Base thresholds
+    // Starting range
     final baseRange = breedHeartRateRanges[petType] ?? breedHeartRateRanges['dog'];
     double maxThreshold = baseRange?['max'] ?? highHeartRateThreshold;
 
-    // Adjust for age (older pets may have lower threshold)
+    // Older pets
     if (age > 8) {
       maxThreshold -= 10;
     } else if (age < 2) {
       maxThreshold += 10;
     }
 
-    // Adjust for weight (obesity affects heart rate)
+    // Heavier pets
     if (weight > 30) {
       maxThreshold -= 5;
     }
@@ -136,19 +139,19 @@ class HealthIntelligenceService {
     return maxThreshold.clamp(60.0, 220.0);
   }
 
-  // Get individualized temperature threshold based on pet profile
+  // Temperature alert limit for this pet
   static double getIndividualizedTemperatureThreshold(Pet pet) {
     final age = calculatePetAge(pet.birthday);
     final petType = pet.type.toLowerCase();
 
     double threshold = highTemperatureThreshold;
 
-    // Older pets may have lower baseline temperature
+    // Older pets
     if (age > 10) {
       threshold -= 0.3;
     }
 
-    // Cats have slightly higher normal temperature
+    // Cats run a bit warmer
     if (petType == 'cat') {
       threshold += 0.5;
     }
@@ -156,7 +159,7 @@ class HealthIntelligenceService {
     return threshold.clamp(38.0, 41.0);
   }
 
-  // Simple 0-100 health score using this pet's own limits
+  // Health score from 0 to 100
   static int calculateHealthScore(CollarData data, Pet pet) {
     var score = 100;
 
@@ -193,21 +196,21 @@ class HealthIntelligenceService {
     return score.clamp(0, 100);
   }
 
-  // Context-Aware Health Analysis with individualized baselines
+  // Overall health status
   static HealthStatus analyzeHealthStatus(CollarData data, Pet pet) {
     final heartRate = data.heartRate?.toDouble() ?? 0.0;
     final temperature = data.temperature ?? 0.0;
 
-    // Get individualized thresholds
+    // This pet's limits
     final maxHeartRate = getIndividualizedHeartRateThreshold(pet);
     final maxTemperature = getIndividualizedTemperatureThreshold(pet);
 
-    // Critical conditions
+    // Very high
     if (heartRate > maxHeartRate + 20 || temperature > maxTemperature + 1.0) {
       return HealthStatus.critical;
     }
 
-    // Warning conditions
+    // High
     if (heartRate > maxHeartRate || temperature > maxTemperature) {
       return HealthStatus.warning;
     }
@@ -215,15 +218,15 @@ class HealthIntelligenceService {
     return HealthStatus.normal;
   }
 
-  // Stress Detection with individualized baselines
+  // Stress: high heart rate while not moving
   static HealthAlert? detectStressWarning(CollarData data, Pet pet) {
     final heartRate = data.heartRate?.toDouble() ?? 0.0;
     final steps = data.steps ?? 0;
 
-    // Get individualized threshold
+    // This pet's limit
     final maxHeartRate = getIndividualizedHeartRateThreshold(pet);
 
-    // Stress condition: High heart rate + low movement
+    // High heart rate and little movement
     if (heartRate > maxHeartRate && steps < 100) {
       return HealthAlert(
         type: HealthAlertType.stressWarning,
@@ -237,11 +240,11 @@ class HealthIntelligenceService {
     return null;
   }
 
-  // High Heart Rate Alert with individualized baselines
+  // High heart rate alert
   static HealthAlert? detectHighHeartRate(CollarData data, Pet pet) {
     final heartRate = data.heartRate?.toDouble() ?? 0.0;
 
-    // Get individualized threshold
+    // This pet's limit
     final maxHeartRate = getIndividualizedHeartRateThreshold(pet);
 
     if (heartRate > maxHeartRate) {
@@ -257,11 +260,11 @@ class HealthIntelligenceService {
     return null;
   }
 
-  // High Temperature Alert with individualized baselines
+  // High temperature alert
   static HealthAlert? detectHighTemperature(CollarData data, Pet pet) {
     final temperature = data.temperature ?? 0.0;
 
-    // Get individualized threshold
+    // This pet's limit
     final maxTemperature = getIndividualizedTemperatureThreshold(pet);
 
     if (temperature > maxTemperature) {
@@ -277,6 +280,7 @@ class HealthIntelligenceService {
     return null;
   }
 
+  // Average steps over the last 3 days
   static double threeDayAverageFromSummaries(List<DailySummary> summaries, {DateTime? now}) {
     final today = DailySummary.dayKey(now ?? DateTime.now());
     final earlier = summaries
@@ -288,9 +292,11 @@ class HealthIntelligenceService {
     return recentDays.map((s) => s.avgStepsPerReading!).reduce((a, b) => a + b) / recentDays.length;
   }
 
+  // Same, from raw readings
   static double calculateThreeDayAverage(List<CollarData> recentData, {DateTime? now}) =>
       threeDayAverageFromSummaries(DailySummary.fromReadings(recentData), now: now);
 
+  // Today's totals
   static DailySummary? _todaySummary(List<DailySummary> summaries, DateTime now) {
     final today = DailySummary.dayKey(now);
     for (final s in summaries) {
@@ -299,6 +305,7 @@ class HealthIntelligenceService {
     return null;
   }
 
+  // Today's activity compared with the last 3 days
   static double? activityRatioFromSummaries(List<DailySummary> summaries, {DateTime? now}) {
     final at = now ?? DateTime.now();
     final threeDayAverage = threeDayAverageFromSummaries(summaries, now: at);
@@ -308,6 +315,7 @@ class HealthIntelligenceService {
     return todayAverage / threeDayAverage;
   }
 
+  // Same, from raw readings
   static double? calculateActivityRatio(
     CollarData current,
     List<CollarData> historicalData, {
@@ -315,6 +323,7 @@ class HealthIntelligenceService {
   }) =>
       activityRatioFromSummaries(DailySummary.fromReadings([...historicalData, current]), now: now);
 
+  // Low activity alert
   static HealthAlert? detectLowActivity(
     CollarData currentData,
     List<CollarData> historicalData, {
@@ -323,7 +332,7 @@ class HealthIntelligenceService {
   }) {
     final at = now ?? DateTime.now();
     final days = summaries ?? DailySummary.fromReadings([...historicalData, currentData]);
-    // Wait for enough of today's readings so an early-morning nap is not a "low day".
+    // Wait for enough readings today, so a morning nap is not a low day
     if ((_todaySummary(days, at)?.stepsN ?? 0) < minTodayReadingsForActivity) return null;
     final ratio = activityRatioFromSummaries(days, now: at);
     if (ratio != null && ratio < lowActivityThreshold) {
@@ -340,7 +349,7 @@ class HealthIntelligenceService {
     return null;
   }
 
-  // Generate all health alerts for current data
+  // All health alerts for a reading
   static List<HealthAlert> generateHealthAlerts(
     CollarData currentData,
     Pet pet,
@@ -349,7 +358,7 @@ class HealthIntelligenceService {
   }) {
     final alerts = <HealthAlert>[];
 
-    // Context-aware alerts
+    // Stress, heart rate and temperature
     final stressAlert = detectStressWarning(currentData, pet);
     if (stressAlert != null) alerts.add(stressAlert);
 
@@ -359,24 +368,24 @@ class HealthIntelligenceService {
     final highTempAlert = detectHighTemperature(currentData, pet);
     if (highTempAlert != null) alerts.add(highTempAlert);
 
-    // Behavior pattern learning alert
+    // Low activity
     final lowActivityAlert = detectLowActivity(currentData, historicalData, summaries: summaries);
     if (lowActivityAlert != null) alerts.add(lowActivityAlert);
 
     return alerts;
   }
 
-  // Predictive Health Analysis (future enhancement)
+  // Trend checks (for later)
   static List<HealthAlert> predictiveAnalysis(
     List<CollarData> recentData,
     Pet pet,
   ) {
     final alerts = <HealthAlert>[];
 
-    // Analyze trends over time
+    // Need at least 5 readings
     if (recentData.length < 5) return alerts;
 
-    // Check for decreasing activity trend (possible fatigue/illness)
+    // Is activity going down?
     final recentSteps = recentData.take(5).map((d) => d.steps ?? 0).toList();
     final trendDecreasing = _isDecreasingTrend(recentSteps);
 
@@ -393,7 +402,7 @@ class HealthIntelligenceService {
     return alerts;
   }
 
-  // Helper to detect decreasing trend
+  // Whether numbers keep going down
   static bool _isDecreasingTrend(List<int> values) {
     if (values.length < 2) return false;
     int decreasingCount = 0;

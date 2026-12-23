@@ -1,15 +1,16 @@
-// Personal heart-rate baseline
+// Learns the pet's own normal heart rate
 import '../models/collar_data.dart';
 import '../models/daily_summary.dart';
 import '../models/pet.dart';
 import 'health_intelligence_service.dart';
 
+// The pet's normal heart rate and alert limit
 class CalibratedBaseline {
   final double hrBaseline;
 
   final double hrThreshold;
 
-  // Distinct calendar days of usable resting-state heart-rate data found.
+  // Days of resting heart-rate data used
   final int daysOfData;
 
   final double maturity;
@@ -25,15 +26,18 @@ class CalibratedBaseline {
   });
 }
 
+// Works out the pet's normal heart rate
 class BaselineCalibrationService {
-  // The proposal's stated personalization window.
+  // Learn over 30 days
   static const int calibrationWindowDays = 30;
 
   static const double _priorPseudoDays = 30.0;
 
+  // Learn from raw readings
   static CalibratedBaseline calibrate(Pet pet, List<CollarData> historicalData) =>
       calibrateFromSummaries(pet, DailySummary.fromReadings(historicalData));
 
+  // Learn from daily totals, mixing the pet's data with the usual value for its type
   static CalibratedBaseline calibrateFromSummaries(Pet pet, List<DailySummary> summaries) {
     final populationBaseline = HealthIntelligenceService.getPopulationRestingHeartRateBaseline(pet);
     final populationThreshold = HealthIntelligenceService.getIndividualizedHeartRateThreshold(pet);

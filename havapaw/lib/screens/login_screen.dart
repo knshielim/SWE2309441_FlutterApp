@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/session_monitor.dart';
 import 'register_screen.dart';
 
+// Login page
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -13,13 +14,14 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+// Handles signing in
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
-  DateTime? _signedOutAt; // set when the last sign-out was not done with Log out
+  DateTime? _signedOutAt; // when the user was signed out without pressing Log out
 
   @override
   void initState() {
@@ -27,15 +29,16 @@ class _LoginScreenState extends State<LoginScreen> {
     SessionMonitor.unexpectedSignOutTime().then((at) {
       if (mounted && at != null) setState(() => _signedOutAt = at);
     });
-    // The record may be saved a moment after this page opens
+    // Listen in case the sign-out note arrives late
     SessionMonitor.unexpected.addListener(_onUnexpected);
   }
 
+  // Show the sign-out note
   void _onUnexpected() {
     if (mounted) setState(() => _signedOutAt = SessionMonitor.unexpected.value);
   }
 
-  // Shows this phone's sign-in history, to find out why the app went back to sign-in.
+  // Show the sign-in history
   Future<void> _showHistory() async {
     final items = await SessionMonitor.history();
     if (!mounted) return;
@@ -70,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
   final _formKey = GlobalKey<FormState>();
 
-  // Signs in with email and password.
+  // Sign in with email and password
   Future<void> _login() async {
     if (!(_formKey.currentState?.validate() ?? true)) return;
     setState(() {
@@ -82,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      // Go back to the start so the app opens
       await SessionMonitor.clearUnexpected();
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
@@ -94,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Opens a dialog to send a password reset email.
+  // Send a password reset email
   Future<void> _resetPassword() async {
     final emailController = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -128,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ElevatedButton(
             onPressed: () async {
               if (formKey.currentState!.validate()) {
-                // Taken before the await: the dialog's context is gone once it closes
+                // Saved before waiting, since the popup closes
                 final messenger = ScaffoldMessenger.of(context);
                 final navigator = Navigator.of(dialogContext);
                 try {
@@ -153,7 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Signs in with a Google account.
+  // Sign in with Google
   Future<void> _signInWithGoogle() async {
     setState(() {
       _isLoading = true;
@@ -161,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await AuthService.signInWithGoogle();
-      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      // Go back to the start so the app opens
       await SessionMonitor.clearUnexpected();
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
@@ -186,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Teal paw pattern background (top section)
+          // Top background
           Container(
             height: MediaQuery.of(context).size.height * 0.38,
             decoration: const BoxDecoration(
@@ -198,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             child: Stack(
               children: [
-                // Paw print pattern overlay
+                // Paw pattern
                 Opacity(
                   opacity: 0.15,
                   child: GridView.builder(
@@ -213,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Icon(Icons.pets, color: Colors.white, size: 28),
                   ),
                 ),
-                // Logo centred
+                // Logo
                 Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

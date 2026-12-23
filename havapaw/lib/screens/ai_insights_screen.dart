@@ -17,9 +17,10 @@ import '../services/baseline_calibration_service.dart';
 import '../models/collar_data.dart';
 import '../models/pet.dart';
 
+// AI insights page with the Virtual Vet
 class AIInsightsScreen extends StatefulWidget {
   final String petId;
-  // Opened from the Home shortcut: scroll straight to the Virtual Vet question box
+  // Jump straight to the Virtual Vet box
   final bool openVirtualVet;
 
   const AIInsightsScreen({
@@ -32,6 +33,7 @@ class AIInsightsScreen extends StatefulWidget {
   State<AIInsightsScreen> createState() => _AIInsightsScreenState();
 }
 
+// Loads and shows the AI insights
 class _AIInsightsScreenState extends State<AIInsightsScreen> {
   bool _isLoading = true;
   bool _hasData = false;
@@ -64,13 +66,14 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
     });
   }
 
+  // Load the readings, insights and AI result
   Future<void> _loadInsights() async {
     setState(() {
       _isLoading = true;
       _loadError = null;
     });
 
-    // Each step is separate, so one failure does not hide the rest of the page
+    // Each part loads on its own, so one error does not hide the rest
     try {
       final pet = await PetService.getPetById(widget.petId);
       final recentData = await CollarDataService.getCollarDataForPet(
@@ -193,7 +196,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // AI-powered header with gradient
+                  // Header
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -254,7 +257,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Virtual Vet first: it is what owners come here for most
+                  // Virtual Vet first, since owners use it most
                   CollapsibleSection(
                     key: _virtualVetKey,
                     storageKey: 'ai_virtual_vet',
@@ -270,7 +273,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                     ),
                   ),
 
-                  // Health summary card
+                  // Health summary
                   if (_healthSummary.isNotEmpty)
                     CollapsibleSection(
                       storageKey: 'ai_health_summary',
@@ -301,7 +304,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                       ),
                     ),
 
-                  // Detailed insights (closed by default; the summary already lists the main points)
+                  // Detailed insights (closed at first)
                   CollapsibleSection(
                     storageKey: 'ai_detailed_insights',
                     icon: Icons.lightbulb_rounded,
@@ -379,7 +382,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
                     ),
                   ),
 
-                  // The model's raw prediction is for vets and the curious, so it starts closed
+                  // Raw AI model result (closed at first)
                   if (_mlResult != null)
                     CollapsibleSection(
                       storageKey: 'ai_technical',
@@ -409,6 +412,7 @@ class _AIInsightsScreenState extends State<AIInsightsScreen> {
   }
 }
 
+// Card showing the AI model's result
 class _MLPredictionCard extends StatelessWidget {
   final MLClassificationResult result;
   final String petName;
@@ -458,7 +462,7 @@ class _MLPredictionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ml = MlExplanation.from(result.state, factors);
     var (color, icon, label) = _stateStyle(context, result.state);
-    // A quiet day with normal vital signs is not shown in alarm red
+    // Quiet day with normal vitals: amber, not red
     if (ml.softened) color = AppColors.amber;
     final explanation = ml.key.tr(namedArgs: {
       'pet': petName,
@@ -659,6 +663,7 @@ class _MLPredictionCard extends StatelessWidget {
   }
 }
 
+// One insight card
 class _InsightCard extends StatelessWidget {
   final HealthInsight insight;
 
@@ -715,7 +720,7 @@ class _InsightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with category and confidence
+          // Category and confidence
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -819,7 +824,7 @@ class _InsightCard extends StatelessWidget {
               ),
             ),
           ),
-          // Recommendations
+          // Tips
           if (insight.recommendations.isNotEmpty) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -897,6 +902,7 @@ class _InsightCard extends StatelessWidget {
   }
 }
 
+// Virtual Vet question box
 class _AIQueryCard extends StatefulWidget {
   final Pet? pet;
   final List<HealthInsight> insights;
@@ -916,12 +922,14 @@ class _AIQueryCard extends StatefulWidget {
   State<_AIQueryCard> createState() => _AIQueryCardState();
 }
 
+// Sends the owner's question to the Virtual Vet
 class _AIQueryCardState extends State<_AIQueryCard> {
   final TextEditingController _queryController = TextEditingController();
   bool _isProcessing = false;
   String _response = '';
   String? _error;
 
+  // Ask the Virtual Vet
   Future<void> _submitQuery() async {
     final query = _queryController.text.trim();
     final pet = widget.pet;
@@ -950,7 +958,7 @@ class _AIQueryCardState extends State<_AIQueryCard> {
         _isProcessing = false;
       });
     } catch (e) {
-      // Show the server's reason so problems (e.g. AI key or quota) can be fixed
+      // Show the server's reason so the problem can be fixed
       final detail = e is FirebaseFunctionsException
           ? '${e.code}: ${e.message ?? ''}'
           : e.toString();
@@ -1160,6 +1168,7 @@ class _AIQueryCardState extends State<_AIQueryCard> {
   }
 }
 
+// Asks the owner to connect the collar
 class _ConnectCollarPrompt extends StatelessWidget {
   final String petName;
 
@@ -1255,6 +1264,7 @@ class _ConnectCollarPrompt extends StatelessWidget {
   }
 }
 
+// Shows an error with a Try again button
 class _LoadErrorCard extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;

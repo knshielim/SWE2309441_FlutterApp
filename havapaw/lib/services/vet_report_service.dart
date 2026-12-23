@@ -1,4 +1,4 @@
-// 30-day health report as a PDF to show or send to a vet
+// 30-day health report as a PDF for the vet
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -18,6 +18,7 @@ import 'health_intelligence_service.dart';
 import 'journal_service.dart';
 import 'medication_service.dart';
 
+// Everything that goes in the report
 class VetReportData {
   final Pet pet;
   final List<DailySummary> summaries; // oldest first
@@ -36,34 +37,35 @@ class VetReportData {
   });
 }
 
+// Builds and shares the vet report
 class VetReportService {
   static const int days = 30;
 
+  // File name for the report
   static String filenameFor(Pet pet) =>
       'HavaPaw_${pet.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_report.pdf';
 
-  /// Collects the data and builds the PDF (used by the preview screen).
+  // Build the PDF (for the preview)
   static Future<Uint8List> buildFor(Pet pet) async => build(await collect(pet), fonts: await _fonts());
 
-  // Collects the data, builds the PDF and opens the share / print sheet
+  // Build the PDF and open the share sheet
   static Future<void> share(Pet pet) async {
     final bytes = await buildFor(pet);
     final filename = filenameFor(pet);
     try {
       await Printing.sharePdf(bytes: bytes, filename: filename);
     } catch (e) {
-      // Some phones have no share target for PDFs: open the print preview instead,
-      // which can also save the PDF
+      // Some phones cannot share PDFs, so open the print screen instead
       debugPrint('sharePdf failed ($e), opening print preview');
       await Printing.layoutPdf(onLayout: (_) async => bytes, name: filename);
     }
   }
 
+  // Gather the data for the report
   static Future<VetReportData> collect(Pet pet) async {
     final petId = pet.id ?? '';
     final since = DateTime.now().subtract(const Duration(days: days));
-    // One failing source (e.g. a missing permission) leaves that section empty
-    // instead of stopping the whole report
+    // If one part fails, leave it empty instead of stopping the report
     Future<T> first<T>(Stream<T> s, T fallback) async {
       try {
         return await s.first.timeout(const Duration(seconds: 10), onTimeout: () => fallback);
@@ -101,7 +103,7 @@ class VetReportService {
         bold: await PdfGoogleFonts.notoSansBold().timeout(const Duration(seconds: 15)),
       );
     } catch (_) {
-      return null; // offline: built-in font
+      return null; // offline, use the built-in font
     }
   }
 

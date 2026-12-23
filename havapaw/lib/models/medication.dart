@@ -1,4 +1,4 @@
-// Represents a medication reminder for a pet.
+// A medication reminder for a pet
 class Medication {
   final String? id;
   final String petId;
@@ -8,11 +8,11 @@ class Medication {
   final String? notes;
   final DateTime startDate;
   final DateTime? endDate;
-  /// Reminder times as minutes after midnight (e.g. 8:30 pm = 1230).
+  // Reminder times as minutes after midnight (8:30 pm = 1230)
   final List<int> reminderTimes;
   final bool isActive;
 
-  /// Remind once a week (on the start date's weekday) instead of every day.
+  // Remind once a week instead of every day
   final bool weekly;
 
   Medication({
@@ -29,7 +29,7 @@ class Medication {
     this.weekly = false,
   });
 
-  // Converts this medication to a map for Firebase storage.
+  // Turn into data for Firebase
   Map<String, dynamic> toMap() {
     return {
       'petId': petId,
@@ -45,7 +45,7 @@ class Medication {
     };
   }
 
-  // Creates a Medication object from Firebase document data.
+  // Make a medication from Firebase data
   factory Medication.fromMap(Map<String, dynamic> map, String docId) {
     return Medication(
       id: docId,
@@ -64,8 +64,7 @@ class Medication {
     );
   }
 
-  /// Suggested reminder times for each frequency choice in the form,
-  /// in the same order as the dropdown.
+  // Frequency choices, in the same order as the dropdown
   static const List<String> frequencyKeys = [
     'once_daily',
     'twice_daily',
@@ -76,6 +75,7 @@ class Medication {
     'weekly',
   ];
 
+  // Suggested reminder times for a frequency
   static List<int> defaultTimesFor(String frequencyKey) {
     switch (frequencyKey) {
       case 'once_daily':
@@ -93,7 +93,7 @@ class Medication {
     }
   }
 
-  /// "08:00" for 480.
+  // Show minutes as a time, e.g. 480 becomes "08:00"
   static String formatTime(int minutes) =>
       '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 }

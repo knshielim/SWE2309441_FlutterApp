@@ -5,30 +5,31 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-/// The live-location link sent to emergency contacts.
-///
-/// Turning emergency mode on creates liveShares/{token} (a random, unguessable id).
-/// The liveLocation Cloud Function shows the pet's newest position to anyone who opens
-/// the link, and stops as soon as emergency mode is switched off (active: false).
+// The live location link sent to emergency contacts. It works while emergency mode is on and stops when it is
+// turned off.
 class LiveShareService {
   static const String baseUrl = 'https://us-central1-havapaw-11e23.cloudfunctions.net/liveLocation';
 
+  // The link for a code
   static String urlFor(String token) => '$baseUrl?t=$token';
 
+  // Make a random code that cannot be guessed
   static String newToken([Random? random]) {
     final r = random ?? Random.secure();
     return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
   }
 
+  // Firebase database
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
+  // The pet's record in Firebase
   static DocumentReference<Map<String, dynamic>>? _petDoc(String petId) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || petId.isEmpty) return null;
     return _db.collection('users').doc(uid).collection('pets').doc(petId);
   }
 
-  /// Starts sharing and returns the token. Reuses the current link if one is already live.
+  // Start sharing and return the code (reuse the current one if there is one)
   static Future<String> start({required String petId, required String petName}) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final pet = _petDoc(petId);
@@ -48,7 +49,7 @@ class LiveShareService {
     return token;
   }
 
-  /// The live token for a pet, or null when emergency mode is off.
+  // The current code, or null if not sharing
   static Future<String?> currentToken(String petId) async {
     final pet = _petDoc(petId);
     if (pet == null) return null;
@@ -56,7 +57,7 @@ class LiveShareService {
     return t is String && t.length == 32 ? t : null;
   }
 
-  /// Stops sharing: the link shows "Location sharing has ended" from now on.
+  // Stop sharing
   static Future<void> stop(String petId) async {
     final pet = _petDoc(petId);
     if (pet == null) return;
@@ -68,15 +69,14 @@ class LiveShareService {
           'endedAt': FieldValue.serverTimestamp(),
         });
       } catch (e) {
-        // Removing the token from the pet below still ends the link (the page checks it)
+        // The link still stops because the code is removed below
         debugPrint('LiveShare: could not mark the share ended: $e');
       }
     }
     await pet.update({'emergencyShareToken': FieldValue.delete()});
   }
 
-  /// Saves the phone's position on the share, used by the page while the collar has no GPS fix.
-  /// Returns false when the phone's location is off or not allowed.
+  // Save the phone's location for the link when the collar has no GPS
   static Future<bool> savePhonePosition(String token) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return false;

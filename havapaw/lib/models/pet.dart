@@ -1,4 +1,4 @@
-// Represents a pet stored in Firebase.
+// A pet saved in Firebase
 class Pet {
   final String? id;
   final String name;
@@ -26,7 +26,7 @@ class Pet {
     this.imageBase64,
   });
 
-  // Converts this pet to a map for Firebase storage.
+  // Turn into data for Firebase
   Map<String, dynamic> toMap() {
     return {
       'name': name,
@@ -42,7 +42,7 @@ class Pet {
     };
   }
 
-  // Creates a Pet object from Firebase document data.
+  // Make a pet from Firebase data
   factory Pet.fromMap(Map<String, dynamic> map, String docId) {
     return Pet(
       id: docId,

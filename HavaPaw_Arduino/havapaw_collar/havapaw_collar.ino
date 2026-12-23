@@ -1,4 +1,4 @@
-// HavaPaw collar: BLE pairing, Wi-Fi upload every 30 s
+// HavaPaw collar: Bluetooth pairing, Wi-Fi upload every 30 seconds
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLEUtils.h>
@@ -12,19 +12,17 @@
 #include <esp_wifi.h>
 #include "havapaw_sensors.h"
 
-// Bench testing only: 1 turns off the brownout reset when a weak USB port cannot
-// supply the radio's start-up current. Keep 0 on battery power.
+// Testing only: 1 stops resets on a weak USB port. Keep 0 on battery
 #define DISABLE_BROWNOUT_DETECTOR 0
 
-// 1 = USB mode: no Bluetooth or Wi-Fi. Readings are printed over the USB cable and
-// tools/usb_bridge.py sends them to the server. Use when the radio cannot be powered.
+// 1 = USB mode: no Bluetooth or Wi-Fi, readings go over the cable to tools/usb_bridge.py
 #define USB_MODE 0
 #if DISABLE_BROWNOUT_DETECTOR
 #include "soc/soc.h"
 #include "soc/rtc_cntl_reg.h"
 #endif
 
-// Must match havapaw/lib/services/collar_ble_protocol.dart
+// Must match the app's collar_ble_protocol.dart
 #define SERVICE_UUID        "7b1e0001-5f8a-4b2c-9e3d-1a2b3c4d5e6f"
 #define CONFIG_CHAR_UUID    "7b1e0002-5f8a-4b2c-9e3d-1a2b3c4d5e6f"
 #define STATUS_CHAR_UUID    "7b1e0003-5f8a-4b2c-9e3d-1a2b3c4d5e6f"
@@ -78,7 +76,7 @@ static const char GOOGLE_ROOT_CAS[] =
 "p/SgguMh1YQdc4acLa/KNJvxn7kjNuK8YAOdgLOaVsjh4rsUecrNIdSUtUlD\n"
 "-----END CERTIFICATE-----\n";
 
-// GPS (NEO-6M)
+// GPS
 #define GPS_RX_PIN 16          // ESP32 RX2  <- GPS TX
 #define GPS_TX_PIN 17          // ESP32 TX2  -> GPS RX
 #define GPS_MAX_AGE_MS 120000  // a position older than this is not sent
@@ -88,8 +86,7 @@ double lastLat = 0, lastLng = 0;
 uint32_t lastFixMs = 0;
 bool haveFix = false;
 
-// Bluetooth is only needed for pairing. It is switched off once the collar is online,
-// because Bluetooth and the HTTPS upload do not both fit in the ESP32's memory.
+// Bluetooth is only for pairing. It turns off once online, as there is not enough memory for both
 const unsigned long BLE_PAIRING_WINDOW_MS = 120000;    // after boot, when already paired
 const unsigned long BLE_OFF_AFTER_PAIRING_MS = 10000;  // after new settings, so the app receives WIFI_OK
 bool bleOn = false;
@@ -109,10 +106,11 @@ String deviceToken;
 String configBuffer;
 bool provisionPending = false;
 unsigned long lastPostMs = 0;
-// Heart-rate sensor IR level above this means it is touching skin (no contact: about 1,000)
+// Above this the heart-rate sensor is touching skin
 const uint32_t SKIN_CONTACT_IR = 50000;
 const unsigned long POST_INTERVAL_MS = 30000;   // one upload every 30 s (proposal duty cycle)
 
+// Send a status message to the app
 void notifyStatus(const String &msg) {
   Serial.println("[STATUS] " + msg);
   if (statusChar) {
@@ -121,6 +119,7 @@ void notifyStatus(const String &msg) {
   }
 }
 
+// Make the collar ID from its chip
 String makeDeviceId() {
   uint64_t mac = ESP.getEfuseMac();
   char buf[24];
@@ -128,6 +127,7 @@ String makeDeviceId() {
   return String(buf);
 }
 
+// Join the Wi-Fi
 bool connectWifi() {
   if (wifiSsid.isEmpty()) return false;
   WiFi.mode(WIFI_STA);
@@ -146,7 +146,7 @@ bool connectWifi() {
     notifyStatus("WIFI_OK");
     return true;
   }
-  // Say why: is the network visible at all (the ESP32 only sees 2.4 GHz), and the last error
+  // Say why it failed (the ESP32 only sees 2.4 GHz networks)
   Serial.printf("WiFi failed, status %d. Scanning...\n", (int)WiFi.status());
   WiFi.disconnect();
   int n = WiFi.scanNetworks();
@@ -168,11 +168,10 @@ bool connectWifi() {
   return false;
 }
 
-// Builds one reading as JSON (same fields the server expects). False if the sensors are not ready.
+// Build one reading to send. False if the sensors are not ready
 bool buildReading(String &body) {
   SensorSnapshot s = sensorsSnapshot();
-  // Temperature is required; heart rate is sent only when the sensor has a valid result, so the
-  // collar keeps uploading (temperature, steps, contact, GPS) while the heart rate settles.
+  // Temperature is needed; heart rate is sent only when it is ready
   if (!s.tempValid) {
     notifyStatus("SENSOR_WAIT: temperature");
     return false;
@@ -194,7 +193,7 @@ bool buildReading(String &body) {
   if (s.spo2Valid) doc["bloodOxygen"] = roundf(s.spo2);
   if (s.stepsValid) doc["steps"] = (int)s.steps;
   if (s.mpuOk) {
-    // Latest single accelerometer sample in g; the app computes x^2+y^2+z^2 from it
+    // Latest movement sample
     doc["accelerometerX"] = roundf(s.ax * 1000.0f) / 1000.0f;
     doc["accelerometerY"] = roundf(s.ay * 1000.0f) / 1000.0f;
     doc["accelerometerZ"] = roundf(s.az * 1000.0f) / 1000.0f;
@@ -211,6 +210,7 @@ bool buildReading(String &body) {
   return true;
 }
 
+// Send a reading to the server
 bool postCollarReading() {
   if (WiFi.status() != WL_CONNECTED) {
     if (!connectWifi()) return false;
@@ -231,7 +231,7 @@ bool postCollarReading() {
   String body;
   if (!buildReading(body)) return false;
 
-  // HTTPS needs about 40 KB of free memory for the TLS handshake
+  // HTTPS needs about 40 KB of free memory
   Serial.printf("Free memory %u bytes (largest block %u)\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 
   WiFiClientSecure client;
@@ -261,6 +261,7 @@ bool postCollarReading() {
   return false;
 }
 
+// Save the Wi-Fi details sent by the app
 void applyConfigJson(const String &json) {
   StaticJsonDocument<768> doc;
   DeserializationError err = deserializeJson(doc, json);
@@ -289,12 +290,13 @@ void applyConfigJson(const String &json) {
   provisionPending = true;
 }
 
+// Runs when the app sends Wi-Fi details
 class ConfigCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic *characteristic) override {
     String value = characteristic->getValue().c_str();
     if (value.length() == 0) return;
     configBuffer += value;
-    // Complete JSON object received
+    // Got the full message
     if (configBuffer.indexOf('{') >= 0 && configBuffer.lastIndexOf('}') > configBuffer.indexOf('{')) {
       String json = configBuffer.substring(configBuffer.indexOf('{'), configBuffer.lastIndexOf('}') + 1);
       configBuffer = "";
@@ -303,6 +305,7 @@ class ConfigCallbacks : public BLECharacteristicCallbacks {
   }
 };
 
+// Runs when the app connects or disconnects
 class ServerCallbacks : public BLEServerCallbacks {
   void onConnect(BLEServer *server) override {
     Serial.println("BLE client connected");
@@ -316,6 +319,7 @@ class ServerCallbacks : public BLEServerCallbacks {
   }
 };
 
+// Start Bluetooth for pairing
 void setupBle() {
   BLEDevice::init(deviceId.c_str());
   BLEDevice::setMTU(517);  // lets the app send the Wi-Fi settings in larger pieces
@@ -353,7 +357,7 @@ void setupBle() {
   Serial.println("BLE advertising as " + deviceId);
 }
 
-// Frees the Bluetooth memory for uploads. Restart the collar to pair again.
+// Turn Bluetooth off to free memory (restart to pair again)
 void shutdownBle() {
   if (!bleOn) return;
   BLEDevice::getAdvertising()->stop();
@@ -366,6 +370,7 @@ void shutdownBle() {
                 ESP.getFreeHeap());
 }
 
+// Load the saved Wi-Fi details
 void loadSavedConfig() {
   prefs.begin("havapaw", true);
   wifiSsid = prefs.getString("ssid", "");
@@ -377,6 +382,7 @@ void loadSavedConfig() {
   if (deviceId.isEmpty()) deviceId = makeDeviceId();
 }
 
+// Start the collar
 void setup() {
 #if DISABLE_BROWNOUT_DETECTOR
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
@@ -397,7 +403,7 @@ void setup() {
   return;
 #endif
 
-  // Start Bluetooth before the sensors so their current does not add to the radio's start-up spike
+  // Start Bluetooth before the sensors
   Serial.println("Starting Bluetooth...");
   setupBle();
   delay(200);
@@ -405,16 +411,17 @@ void setup() {
   gpsSerial.begin(9600, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
   notifyStatus("READY");
 
-  // Optional: enable NTP for proper timestamps after WiFi connects
+  // Get the time from the internet
   configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
   if (!wifiSsid.isEmpty()) {
     connectWifi();
   }
-  // Already paired: keep Bluetooth on for a short time in case the owner wants to pair again
+  // Already paired: keep Bluetooth on for a short time in case of re-pairing
   if (!deviceToken.isEmpty()) bleOffAt = BLE_PAIRING_WINDOW_MS;
 }
 
+// Read the GPS
 void updateGps() {
   while (gpsSerial.available() > 0) gps.encode(gpsSerial.read());
   if (gps.location.isValid() && gps.location.isUpdated()) {
@@ -425,11 +432,12 @@ void updateGps() {
   }
 }
 
+// Main loop
 void loop() {
   updateGps();
 
 #if USB_MODE
-  // One reading every 30 s over the cable, read by tools/usb_bridge.py
+  // USB mode: one reading every 30 seconds over the cable
   if (millis() - lastPostMs > POST_INTERVAL_MS) {
     lastPostMs = millis();
     String body;
@@ -443,18 +451,18 @@ void loop() {
   if (provisionPending) {
     provisionPending = false;
     if (connectWifi()) {
-      // Give the app time to receive WIFI_OK and disconnect, then switch Bluetooth off
+      // Give the app time to finish, then turn Bluetooth off
       bleOffAt = millis() + BLE_OFF_AFTER_PAIRING_MS;
     }
   }
 
-  // Paired and online: switch Bluetooth off so the upload has enough memory
+  // Paired and online: turn Bluetooth off
   if (bleOn && bleOffAt != 0 && millis() > bleOffAt && !deviceToken.isEmpty() &&
       WiFi.status() == WL_CONNECTED && bleServer && bleServer->getConnectedCount() == 0) {
     shutdownBle();
   }
 
-  // Every 30 s, say why nothing is being uploaded yet
+  // Every 30 seconds, say why nothing is uploading yet
   static unsigned long lastWaitMs = 0;
   bool readyToUpload = !bleOn && WiFi.status() == WL_CONNECTED && !deviceToken.isEmpty();
   if (!readyToUpload && millis() - lastWaitMs > POST_INTERVAL_MS) {
@@ -467,7 +475,7 @@ void loop() {
                   bleOffAt == 0 ? -1L : (long)(bleOffAt - millis()) / 1000);
   }
 
-  // Upload every 30 s once Bluetooth is off
+  // Upload every 30 seconds
   if (!bleOn && WiFi.status() == WL_CONNECTED && !deviceToken.isEmpty() &&
       millis() - lastPostMs > POST_INTERVAL_MS) {
     lastPostMs = millis();

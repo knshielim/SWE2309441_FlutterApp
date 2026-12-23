@@ -1,5 +1,4 @@
-// Trend charts that stay readable: dense readings are averaged into
-// time blocks, and every chart can be opened full screen to zoom in.
+// Trend charts: busy data is averaged, and every chart can open full screen to zoom
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -9,8 +8,7 @@ import 'package:flutter/material.dart';
 import '../screens/trend_detail_screen.dart';
 import '../theme/app_theme.dart';
 
-/// One value on a chart. When [count] is more than 1 the point is the
-/// average of the readings taken between [time] and [end].
+// One point on a chart (an average when it covers several readings)
 class TrendPoint {
   final double x;
   final double y;
@@ -21,6 +19,7 @@ class TrendPoint {
   const TrendPoint(this.x, this.y, this.time, {this.end, this.count = 1});
 }
 
+// Dashed line, e.g. the pet's limit
 class TrendRefLine {
   final double y;
   final String label;
@@ -29,8 +28,7 @@ class TrendRefLine {
   const TrendRefLine(this.y, this.label, this.color);
 }
 
-/// What the x axis means: minutes after [origin] (time charts) or days
-/// after [origin] (daily charts).
+// What the bottom axis means: minutes or days
 class TrendAxis {
   final DateTime origin;
   final bool daily;
@@ -41,17 +39,20 @@ class TrendAxis {
 
   TrendAxis.days(this.origin, int days) : daily = true, minX = 0, maxX = (days - 1).toDouble();
 
-  /// Smallest range the zoom can show: 5 minutes or 2 days.
+  // Smallest zoom: 5 minutes or 2 days
   double get minSpan => daily ? 2 : 5;
 
+  // Time at a point
   DateTime at(double x) =>
       daily ? origin.add(Duration(days: x.round())) : origin.add(Duration(seconds: (x * 60).round()));
 
+  // Short label
   String label(double x) => daily ? DateFormat('d/M').format(at(x)) : DateFormat.Hm().format(at(x));
 
+  // Long label
   String longLabel(double x) => daily ? DateFormat('EEE d MMM').format(at(x)) : DateFormat.Hm().format(at(x));
 
-  /// Gap between axis labels so that only a handful are shown.
+  // Space between labels so only a few show
   static double labelInterval(double span, {required bool daily}) {
     final steps = daily ? const [1, 2, 5, 7, 10, 14] : const [1, 2, 5, 10, 15, 30, 60, 120, 240];
     final most = daily ? 7 : 5;
@@ -62,11 +63,11 @@ class TrendAxis {
   }
 }
 
+// Chart maths
 class TrendMath {
   TrendMath._();
 
-  /// Size of the time blocks (in minutes) needed so that a time chart
-  /// shows at most [maxPoints] points, or null when no averaging is needed.
+  // How much to group points so at most 40 show
   static double? bucketFor(List<TrendPoint> raw, double span, {int maxPoints = 40}) {
     if (raw.length <= maxPoints) return null;
     for (final b in const [1, 2, 5, 10, 15, 30, 60]) {
@@ -75,8 +76,7 @@ class TrendMath {
     return 60;
   }
 
-  /// Averages points that fall in the same block of [bucket] minutes.
-  /// [raw] must be sorted by x.
+  // Average points in the same time block
   static List<TrendPoint> average(List<TrendPoint> raw, double bucket) {
     final out = <TrendPoint>[];
     var i = 0;
@@ -101,8 +101,7 @@ class TrendMath {
     return out;
   }
 
-  /// Points inside [minX, maxX] plus one on each side, so the line runs
-  /// to the edge of the chart.
+  // Points on screen plus one each side
   static List<TrendPoint> visible(List<TrendPoint> points, double minX, double maxX) {
     final first = points.lastIndexWhere((p) => p.x < minX);
     final last = points.indexWhere((p) => p.x > maxX);
@@ -112,7 +111,7 @@ class TrendMath {
   }
 }
 
-/// The chart itself. Shows [points] between [minX] and [maxX].
+// The chart
 class TrendChart extends StatelessWidget {
   final List<TrendPoint> points;
   final List<TrendRefLine> lines;
@@ -139,8 +138,10 @@ class TrendChart extends StatelessWidget {
     this.minYZero = false,
   });
 
+  // Show a value
   String _fmt(double v) => v.toStringAsFixed(decimals);
 
+  // Points on screen
   List<TrendPoint> get _inView => points.where((p) => p.x >= minX && p.x <= maxX).toList();
 
   (double, double) _yRange() {
@@ -156,6 +157,7 @@ class TrendChart extends StatelessWidget {
     return (lo, hi);
   }
 
+  // Space between side labels
   static double _yInterval(double lo, double hi) {
     final span = hi - lo;
     if (span <= 0) return 1;
@@ -164,6 +166,7 @@ class TrendChart extends StatelessWidget {
     return [1, 2, 5, 10].map((m) => m * mag).firstWhere((s) => s >= raw, orElse: () => 10 * mag);
   }
 
+  // Text when a point is tapped
   String _tooltip(TrendPoint p) {
     final value = '${_fmt(p.y)} $unit';
     if (axis.daily) return '${DateFormat('EEE d MMM').format(p.time)}\n$value';
@@ -173,13 +176,13 @@ class TrendChart extends StatelessWidget {
     return '$from – $to\n$value\n${'trends_avg_of'.tr(namedArgs: {'count': '${p.count}'})}';
   }
 
-  // fl_chart also asks for labels at the two edges of the chart; skipping
-  // values that are not on a step keeps labels from overlapping.
+  // Skip labels that would overlap
   static bool _onStep(double v, double step) {
     final r = v / step;
     return (r - r.roundToDouble()).abs() < 0.001;
   }
 
+  // Axis labels
   FlTitlesData _titles(double yInterval) {
     final xInterval = TrendAxis.labelInterval(maxX - minX, daily: axis.daily);
     return FlTitlesData(
@@ -219,12 +222,14 @@ class TrendChart extends StatelessWidget {
     );
   }
 
+  // Dashed lines
   ExtraLinesData _extraLines() => ExtraLinesData(
     horizontalLines: [
       for (final l in lines) HorizontalLine(y: l.y, color: l.color, strokeWidth: 1.5, dashArray: [6, 4]),
     ],
   );
 
+  // Grid lines
   FlGridData _grid(double lo, double hi) => FlGridData(
     drawVerticalLine: false,
     horizontalInterval: _yInterval(lo, hi),
@@ -236,6 +241,7 @@ class TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bars ? _bar() : _line();
 
+  // Line chart
   Widget _line() {
     final (lo, hi) = _yRange();
     final shownCount = _inView.length;
@@ -282,6 +288,7 @@ class TrendChart extends StatelessWidget {
     );
   }
 
+  // Bar chart
   Widget _bar() {
     final (lo, hi) = _yRange();
     final first = minX.round();
@@ -325,6 +332,7 @@ class TrendChart extends StatelessWidget {
   }
 }
 
+// Average, lowest and highest
 class TrendStatsRow extends StatelessWidget {
   final List<TrendPoint> points;
   final String Function(double) fmt;
@@ -357,6 +365,7 @@ class TrendStatsRow extends StatelessWidget {
   }
 }
 
+// Key for the dashed lines
 class TrendLegend extends StatelessWidget {
   final List<TrendRefLine> lines;
   final String Function(double) fmt;
@@ -381,8 +390,7 @@ class TrendLegend extends StatelessWidget {
   );
 }
 
-/// Everything needed to draw one chart, shared by the card and the
-/// full-screen zoom view.
+// Everything needed to draw one chart
 class TrendSeries {
   final String title;
   final String? subtitle;
@@ -410,11 +418,11 @@ class TrendSeries {
     this.minYZero = false,
   });
 
+  // Show a value
   String fmt(double v) => v.toStringAsFixed(decimals);
 }
 
-/// A card with the chart, the average / lowest / highest values and a
-/// button that opens the chart full screen.
+// Chart card with a full-screen button
 class TrendChartCard extends StatelessWidget {
   final TrendSeries series;
 

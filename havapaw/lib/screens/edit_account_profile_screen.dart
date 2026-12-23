@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 
+// Edit your name
 class EditAccountProfileScreen extends StatefulWidget {
   const EditAccountProfileScreen({super.key});
 
@@ -10,6 +11,7 @@ class EditAccountProfileScreen extends StatefulWidget {
   State<EditAccountProfileScreen> createState() => _EditAccountProfileScreenState();
 }
 
+// Edit profile page
 class _EditAccountProfileScreenState extends State<EditAccountProfileScreen> {
   final _auth = FirebaseAuth.instance;
   final _formKey = GlobalKey<FormState>();
@@ -30,6 +32,7 @@ class _EditAccountProfileScreenState extends State<EditAccountProfileScreen> {
     super.dispose();
   }
 
+  // Save the new name
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);

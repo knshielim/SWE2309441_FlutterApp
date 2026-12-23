@@ -7,8 +7,7 @@ import '../services/pet_state_service.dart';
 import '../theme/app_theme.dart';
 import 'collar_status_bar.dart';
 
-/// A clear one-line note of what the pet is doing right now (resting, active, needs attention...).
-/// Rebuilds every 30 s so it switches to "Collar offline" when readings stop.
+// One line saying what the pet is doing now (updates every 30 seconds)
 class PetStateCard extends StatelessWidget {
   final CollarData? reading;
   final Pet pet;
@@ -16,6 +15,7 @@ class PetStateCard extends StatelessWidget {
 
   const PetStateCard({super.key, required this.reading, required this.pet, this.now});
 
+  // Icon and colour for each state
   static (IconData, Color) styleFor(PetState s) => switch (s) {
         PetState.noData => (Icons.hourglass_empty_rounded, AppColors.textGrey),
         PetState.offline => (Icons.cloud_off_rounded, AppColors.textGrey),
@@ -33,6 +33,7 @@ class PetStateCard extends StatelessWidget {
     return RefreshEvery(builder: _build);
   }
 
+  // Draw the card
   Widget _build(BuildContext context) {
     final info = PetStateService.describe(reading, pet, now: now);
     final (icon, color) = styleFor(info.state);

@@ -4,17 +4,19 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../models/geofence.dart';
 
-// Handles adding, reading, updating, and deleting geofences.
+// Adds, reads, changes and deletes safe zones
 class GeofenceService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // The signed-in user's ID
   static String get _uid => _auth.currentUser!.uid;
 
+  // Where the user's safe zones are saved
   static CollectionReference get _geofencesRef =>
       _db.collection('users').doc(_uid).collection('geofences');
 
-  // Adds a new geofence to Firebase.
+  // Add a safe zone
   static Future<void> addGeofence(Geofence geofence) async {
     await _geofencesRef.add({
       ...geofence.toMap(),
@@ -22,8 +24,7 @@ class GeofenceService {
     });
   }
 
-  // Returns active geofences for one pet. Sorted here rather than with orderBy,
-  // so the query needs no composite index.
+  // Active safe zones for a pet
   static Stream<QuerySnapshot> getGeofencesForPetStream(String petId) {
     return _geofencesRef
         .where('petId', isEqualTo: petId)
@@ -31,7 +32,7 @@ class GeofenceService {
         .snapshots();
   }
 
-  // Returns a list of geofences for one pet, newest first.
+  // Safe zones for a pet, newest first
   static Stream<List<Geofence>> getGeofencesForPet(String petId) {
     return getGeofencesForPetStream(petId).map((snapshot) {
       final zones = snapshot.docs
@@ -42,7 +43,7 @@ class GeofenceService {
     });
   }
 
-  // Updates an existing geofence.
+  // Change a safe zone
   static Future<void> updateGeofence(
     String geofenceId,
     Map<String, dynamic> data,
@@ -53,17 +54,17 @@ class GeofenceService {
     });
   }
 
-  // Deletes a geofence from Firebase.
+  // Delete a safe zone
   static Future<void> deleteGeofence(String geofenceId) async {
     await _geofencesRef.doc(geofenceId).delete();
   }
 
-  // Turns a geofence on or off.
+  // Turn a safe zone on or off
   static Future<void> toggleGeofenceStatus(String geofenceId, bool isActive) async {
     await _geofencesRef.doc(geofenceId).update({'isActive': isActive});
   }
 
-  // Checks if the pet is inside the geofence radius.
+  // Is the pet inside the safe zone?
   static bool isPetWithinGeofence(LatLng petLocation, Geofence geofence) {
     final distance = Geolocator.distanceBetween(
       petLocation.latitude,

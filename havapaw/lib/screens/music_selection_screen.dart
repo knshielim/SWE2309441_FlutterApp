@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/sound_service.dart';
 
+// Pick the background music
 class MusicSelectionScreen extends StatefulWidget {
   const MusicSelectionScreen({super.key});
 
@@ -10,6 +11,7 @@ class MusicSelectionScreen extends StatefulWidget {
   State<MusicSelectionScreen> createState() => _MusicSelectionScreenState();
 }
 
+// Music picker page
 class _MusicSelectionScreenState extends State<MusicSelectionScreen> {
   int _currentTrackIndex = 0;
   bool _isPlaying = false;
@@ -32,6 +34,7 @@ class _MusicSelectionScreenState extends State<MusicSelectionScreen> {
     _isPlaying = SoundService.isMusicEnabled;
   }
 
+  // Choose a track
   Future<void> _selectTrack(int index) async {
     setState(() {
       _currentTrackIndex = index;
@@ -42,6 +45,7 @@ class _MusicSelectionScreenState extends State<MusicSelectionScreen> {
     });
   }
 
+  // Play or pause
   Future<void> _togglePlayPause() async {
     if (_isPlaying) {
       await SoundService.pauseBackgroundMusic();
@@ -65,7 +69,7 @@ class _MusicSelectionScreenState extends State<MusicSelectionScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // Current playing info
+          // Now playing
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(

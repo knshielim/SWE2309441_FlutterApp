@@ -9,6 +9,7 @@ import '../models/weekly_summary.dart';
 import 'alert_history_service.dart';
 import 'journal_service.dart';
 
+// The Virtual Vet's answer
 class VirtualVetAdvice {
   final String advice;
   final String model;
@@ -21,9 +22,11 @@ class VirtualVetAdvice {
   });
 }
 
+// Asks the Virtual Vet (Gemini) for advice
 class VirtualVetService {
   static final _functions = FirebaseFunctions.instance;
 
+  // Get advice for a question
   static Future<VirtualVetAdvice> getAdvice({
     required Pet pet,
     required CollarData reading,
@@ -79,7 +82,7 @@ class VirtualVetService {
     );
   }
 
-  // Weekly summary and the last week's journal, so the advice can mention recent events
+  // This week's summary and journal, so the advice knows what happened
   static Future<Map<String, dynamic>?> ownerContext(String petId, List<DailySummary> summaries) async {
     if (petId.isEmpty) return null;
     try {
@@ -102,6 +105,7 @@ class VirtualVetService {
     }
   }
 
+  // Put the summary and journal into a short form
   static Map<String, dynamic> buildContext(WeeklySummary weekly, List<JournalEntry> entries, {DateTime? now}) {
     final since = (now ?? DateTime.now()).subtract(const Duration(days: 7));
     double? round1(double? v) => v == null ? null : double.parse(v.toStringAsFixed(1));

@@ -1,10 +1,4 @@
-// Schedules phone notifications for medication reminders.
-//
-// Every medication has reminder times (minutes after midnight). This service
-// watches the user's medications and keeps the phone's scheduled
-// notifications in step: one notification per dose for the next 30 days.
-// The list is rebuilt whenever a medication changes and every time the app
-// starts, so reminders keep rolling forward while the app is used.
+// Sets phone reminders for medications, 30 days ahead, and updates them when a medication changes
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -16,7 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../models/medication.dart';
 
-/// One dose to remind about.
+// One dose to remind about
 class MedicationDose {
   final DateTime time;
   final Medication medication;
@@ -24,21 +18,21 @@ class MedicationDose {
   const MedicationDose(this.time, this.medication);
 }
 
+// Keeps medication reminders up to date
 class MedicationReminderService {
   MedicationReminderService._();
 
-  /// Setting in Notification settings that turns all reminders on or off.
+  // Setting that turns all reminders on or off
   static const prefKey = 'medication_reminders';
   static const _idsKey = 'medication_reminder_ids';
 
-  /// How far ahead reminders are scheduled.
+  // How many days ahead to set reminders
   static const daysAhead = 30;
 
-  /// Android allows about 500 scheduled alarms per app; stay well below it.
+  // Stay well under Android's limit of about 500 alarms
   static const maxScheduled = 400;
 
-  /// Notification ids used for reminders start here, away from the ids
-  /// used by other HavaPaw notifications (0 – 99999).
+  // Reminder IDs start here, away from other notifications
   static const _firstId = 200000;
 
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
@@ -47,7 +41,7 @@ class MedicationReminderService {
   static List<Medication> _latest = const [];
   static Future<void> _queue = Future.value();
 
-  /// Doses of [m] that are after [now], within the next [days] days.
+  // Next doses of a medication
   static List<DateTime> upcoming(Medication m, DateTime now, {int days = daysAhead}) {
     if (!m.isActive || m.reminderTimes.isEmpty) return const [];
     final times = [...m.reminderTimes]..sort();
@@ -68,7 +62,7 @@ class MedicationReminderService {
     return out;
   }
 
-  /// All doses of all medications, soonest first, capped at [limit].
+  // All upcoming doses, soonest first
   static List<MedicationDose> plan(List<Medication> meds, DateTime now, {int limit = maxScheduled}) {
     final doses = [
       for (final m in meds)
@@ -77,7 +71,7 @@ class MedicationReminderService {
     return doses.length > limit ? doses.sublist(0, limit) : doses;
   }
 
-  /// Starts keeping reminders in step with the signed-in user's medications.
+  // Start keeping reminders up to date for this user
   static void watch(String uid) {
     if (_uid == uid && _sub != null) return;
     _sub?.cancel();
@@ -96,7 +90,7 @@ class MedicationReminderService {
     );
   }
 
-  /// Stops watching and removes all scheduled reminders (used on sign-out).
+  // Stop and remove all reminders (on log out)
   static Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
@@ -105,19 +99,20 @@ class MedicationReminderService {
     await _enqueue(_cancelScheduled);
   }
 
-  /// Re-applies the reminders, e.g. after the on/off setting changes.
+  // Set the reminders again
   static Future<void> refresh() {
     final uid = _uid;
     if (uid == null) return Future.value();
     return _enqueue(() => _apply(uid, _latest));
   }
 
-  // Runs one update at a time so two quick changes cannot mix their ids.
+  // Do one update at a time
   static Future<void> _enqueue(Future<void> Function() job) {
     _queue = _queue.then((_) => job()).catchError((Object e) => debugPrint('MedicationReminders: $e'));
     return _queue;
   }
 
+  // Remove the reminders that are set
   static Future<void> _cancelScheduled() async {
     final prefs = await SharedPreferences.getInstance();
     final ids = prefs.getStringList(_idsKey) ?? const [];
@@ -127,6 +122,7 @@ class MedicationReminderService {
     await prefs.remove(_idsKey);
   }
 
+  // Pet names, for the reminder text
   static Future<Map<String, String>> _petNames(String uid) async {
     try {
       final pets = await FirebaseFirestore.instance.collection('users').doc(uid).collection('pets').get();
@@ -137,6 +133,7 @@ class MedicationReminderService {
     }
   }
 
+  // Set reminders for all medications
   static Future<void> _apply(String uid, List<Medication> meds) async {
     await _cancelScheduled();
     final prefs = await SharedPreferences.getInstance();
@@ -175,7 +172,7 @@ class MedicationReminderService {
           id,
           pet.isEmpty ? 'med_reminder_title_nopet'.tr() : 'med_reminder_title'.tr(namedArgs: {'pet': pet}),
           'med_reminder_body'.tr(namedArgs: {'name': m.name, 'dosage': m.dosage}),
-          // An exact moment in time, so the phone's time zone does not matter.
+          // Exact time, whatever the phone's time zone
           tz.TZDateTime.from(dose.time, tz.UTC),
           details,
           androidScheduleMode:

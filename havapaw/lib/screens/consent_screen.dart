@@ -9,9 +9,10 @@ import 'home_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_of_service_screen.dart';
 
-// Bump this when the data use described below changes; users are asked again.
+// Raise this when the data use changes, so users are asked again
 const int kConsentVersion = 1;
 
+// Asks for consent before using the app
 class ConsentGate extends StatefulWidget {
   const ConsentGate({super.key});
 
@@ -19,6 +20,7 @@ class ConsentGate extends StatefulWidget {
   State<ConsentGate> createState() => _ConsentGateState();
 }
 
+// Shows the consent page if needed
 class _ConsentGateState extends State<ConsentGate> {
   bool? _consented;
   bool _agreeTerms = false;
@@ -32,10 +34,11 @@ class _ConsentGateState extends State<ConsentGate> {
     _load();
   }
 
+  // Check if the user already agreed
   Future<void> _load() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
-      setState(() => _consented = true); // not signed in: nothing to gate
+      setState(() => _consented = true); // not signed in, nothing to ask
       return;
     }
     try {
@@ -57,6 +60,7 @@ class _ConsentGateState extends State<ConsentGate> {
     }
   }
 
+  // Save that the user agreed
   Future<void> _accept() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
@@ -85,6 +89,7 @@ class _ConsentGateState extends State<ConsentGate> {
     }
   }
 
+  // User said no, so sign out
   Future<void> _decline() async {
     await AuthService.signOut();
     if (!mounted) return;

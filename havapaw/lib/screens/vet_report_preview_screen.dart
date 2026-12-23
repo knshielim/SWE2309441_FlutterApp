@@ -8,8 +8,7 @@ import '../models/pet.dart';
 import '../services/vet_report_service.dart';
 import '../theme/app_theme.dart';
 
-/// Shows the vet report before it is shared, so the owner can check it first.
-/// Pinch to zoom; the buttons at the bottom share or print it.
+// Preview the vet report before sharing. Pinch to zoom; share or print at the bottom
 class VetReportPreviewScreen extends StatefulWidget {
   final Pet pet;
   const VetReportPreviewScreen({super.key, required this.pet});
@@ -18,6 +17,7 @@ class VetReportPreviewScreen extends StatefulWidget {
   State<VetReportPreviewScreen> createState() => _VetReportPreviewScreenState();
 }
 
+// Builds and shows the report
 class _VetReportPreviewScreenState extends State<VetReportPreviewScreen> {
   late Future<Uint8List> _pdf = VetReportService.buildFor(widget.pet);
 

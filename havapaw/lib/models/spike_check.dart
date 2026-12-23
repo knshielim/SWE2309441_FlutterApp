@@ -3,14 +3,16 @@ import 'collar_data.dart';
 import 'pet.dart';
 import '../services/health_intelligence_service.dart';
 
+// Which reading jumped
 enum SpikeReason { heartRate, temperature }
 
+// Spots sudden jumps in readings
 class SpikeCheck {
-  // Same limit as the server's baseline deviation alert (rules.js)
+  // Same limit as the server alert
   static const double baselineDeviation = 0.35;
   static const Duration maxAge = Duration(minutes: 30);
 
-  // Returns why this reading needs a check-in, or null if it looks normal or is old
+  // Why this reading needs a check-in, or null if it looks fine
   static SpikeReason? reasonFor(CollarData reading, Pet pet, {double? hrBaseline, DateTime? now}) {
     final age = (now ?? DateTime.now()).difference(reading.timestamp);
     if (age > maxAge || age.isNegative && age.abs() > const Duration(minutes: 5)) return null;
@@ -29,7 +31,7 @@ class SpikeCheck {
     return null;
   }
 
-  // What the app says after the owner answers
+  // Advice to show after the owner answers
   static String adviceKeyFor(String tag, SpikeReason reason) {
     switch (tag) {
       case 'playing':

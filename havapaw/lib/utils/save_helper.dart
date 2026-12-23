@@ -1,15 +1,14 @@
-// Firestore saves only finish when the server confirms them. Without a good
-// connection the change is kept on the phone and sent later, but the save would
-// keep waiting, leaving a form spinning forever. This waits a few seconds, then
-// treats the change as saved on the phone.
+// A save can hang without internet, so after 10 seconds we treat it as saved on the phone (it uploads later)
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+// Saved, or saved on the phone only
 enum SaveOutcome { saved, savedOffline }
 
+// Wait for a save, but not forever
 Future<SaveOutcome> saveWithTimeout(Future<void> save, {Duration wait = const Duration(seconds: 10)}) async {
-  // A rejection that arrives after the timeout is only logged, never left unhandled
+  // Log a late error instead of crashing
   unawaited(save.catchError((Object e) => debugPrint('Save failed: $e')));
   try {
     await save.timeout(wait);

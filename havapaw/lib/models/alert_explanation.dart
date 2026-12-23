@@ -1,15 +1,17 @@
-// "Why this status?": each reading compared with the pet's own limits and baseline
+// Explains a status by comparing each reading with the pet's normal range
 import 'collar_data.dart';
 import 'pet.dart';
 import '../services/health_intelligence_service.dart';
 
+// Whether a reading is normal, too high, too low or just for info
 enum FactorStatus { normal, high, low, info }
 
+// One line in the "Why this status?" list
 class ExplanationFactor {
-  final String key; // translation key for the label
+  final String key; // label text key
   final String value; // what the collar measured
-  final String reference; // translation key describing the comparison
-  final Map<String, String> args; // named args for [reference]
+  final String reference; // what it was compared with
+  final Map<String, String> args; // values for the reference text
   final FactorStatus status;
 
   const ExplanationFactor({
@@ -21,9 +23,10 @@ class ExplanationFactor {
   });
 }
 
+// Builds the "Why this status?" list
 class AlertExplanation {
-  static const double baselineDeviation = 0.35; // same as rules.js
-  static const double lowActivityRatio = 0.65; // same as HealthIntelligenceService
+  static const double baselineDeviation = 0.35; // same as the server
+  static const double lowActivityRatio = 0.65; // same as the health service
   static const double lowSpo2 = 95;
 
   static List<ExplanationFactor> build(
@@ -110,7 +113,7 @@ class AlertExplanation {
     return out;
   }
 
-  // Short headline: the factors that are out of range, or that all is normal
+  // Only the readings that are out of range
   static List<ExplanationFactor> flagged(List<ExplanationFactor> factors) =>
       factors.where((f) => f.status == FactorStatus.high || f.status == FactorStatus.low).toList();
 }

@@ -1,9 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 
-/// Form validators shared by every screen, so the same field gets the same
-/// rule and the same translated message everywhere in the app.
-///
-/// Each method returns null when the value is valid, or the error message.
+// Form checks used on every screen. Each returns null if fine, or the error message
 class Validators {
   Validators._();
 
@@ -12,11 +9,13 @@ class Validators {
   static final RegExp _phone = RegExp(r'^\+?[0-9]{7,15}$');
   static final RegExp _collarId = RegExp(r'^HavaPaw-[A-Za-z0-9-]{2,40}$');
 
+  // Whether a box is empty
   static bool _blank(String? v) => v == null || v.trim().isEmpty;
 
+  // Must not be empty
   static String? required(String? v) => _blank(v) ? 'v_required'.tr() : null;
 
-  /// Required text with a length range.
+  // Text with a length limit
   static String? text(String? v, {int min = 1, int max = 100, bool optional = false}) {
     if (_blank(v)) return optional ? null : 'v_required'.tr();
     final length = v!.trim().length;
@@ -25,7 +24,7 @@ class Validators {
     return null;
   }
 
-  /// A person's name: letters, spaces, apostrophes, dots and hyphens.
+  // A person's name
   static String? personName(String? v) {
     final error = text(v, min: 2, max: 50);
     if (error != null) return error;
@@ -33,6 +32,7 @@ class Validators {
     return null;
   }
 
+  // Email address
   static String? email(String? v) {
     if (_blank(v)) return 'email_required'.tr();
     final value = v!.trim();
@@ -40,11 +40,11 @@ class Validators {
     return null;
   }
 
-  /// Password for login: only checks that something was typed.
+  // Login password: just must not be empty
   static String? loginPassword(String? v) =>
       v == null || v.isEmpty ? 'password_required'.tr() : null;
 
-  /// Password for a new account or a password change.
+  // New password rules
   static String? newPassword(String? v, {String? mustDifferFrom}) {
     if (v == null || v.isEmpty) return 'password_required'.tr();
     if (mustDifferFrom != null && mustDifferFrom.isNotEmpty && v == mustDifferFrom) {
@@ -59,13 +59,14 @@ class Validators {
     return null;
   }
 
+  // Passwords must match
   static String? confirmPassword(String? v, String password) {
     if (v == null || v.isEmpty) return 'confirm_password_required'.tr();
     if (v != password) return 'passwords_do_not_match'.tr();
     return null;
   }
 
-  /// Optional phone number: digits with an optional leading +, 7 to 15 digits.
+  // Phone number (optional)
   static String? phone(String? v) {
     if (_blank(v)) return null;
     final digits = v!.replaceAll(RegExp(r'[\s()-]'), '');
@@ -73,7 +74,7 @@ class Validators {
     return null;
   }
 
-  /// A number in [min, max]. Accepts a comma as the decimal separator.
+  // A number in a range (a comma works as a decimal point)
   static String? number(String? v, {required double min, required double max, bool optional = false, String unit = ''}) {
     if (_blank(v)) return optional ? null : 'v_required'.tr();
     final value = parseNumber(v);
@@ -84,26 +85,28 @@ class Validators {
     return null;
   }
 
+  // Read a number (a comma works as a decimal point)
   static double? parseNumber(String? v) =>
       v == null ? null : double.tryParse(v.trim().replaceAll(',', '.'));
 
+  // Show a number without ".0"
   static String _fmt(double n) => n == n.roundToDouble() ? n.toInt().toString() : n.toString();
 
-  /// Optional collar ID: the ID the collar prints, e.g. HavaPaw-ESP32-7BCC.
+  // Collar ID (optional), e.g. HavaPaw-ESP32-7BCC
   static String? collarId(String? v) {
     if (_blank(v)) return null;
     if (!_collarId.hasMatch(v!.trim())) return 'v_collar_id'.tr();
     return null;
   }
 
-  /// Wi-Fi network name: required, at most 32 characters (802.11 limit).
+  // Wi-Fi name
   static String? wifiSsid(String? v) {
     if (_blank(v)) return 'v_required'.tr();
     if (v!.trim().length > 32) return 'v_max_length'.tr(namedArgs: {'max': '32'});
     return null;
   }
 
-  /// Wi-Fi password: empty for an open network, otherwise 8 to 63 characters (WPA2).
+  // Wi-Fi password (empty, or 8 to 63 characters)
   static String? wifiPassword(String? v) {
     if (v == null || v.isEmpty) return null;
     if (v.length < 8 || v.length > 63) return 'v_wifi_password'.tr();

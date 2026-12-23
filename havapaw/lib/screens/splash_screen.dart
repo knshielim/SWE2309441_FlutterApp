@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+// Opening screen with the logo
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -8,6 +9,7 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+// Plays the logo animation
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
@@ -46,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animationController.repeat(reverse: true);
 
-    // Navigate to login screen after animation
+    // Go to the login page after the animation
     Future.delayed(const Duration(milliseconds: 2500), () {
       if (mounted) {
         Navigator.of(context).pushReplacementNamed('/login');
@@ -126,7 +128,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                     const SizedBox(height: 48),
-                    // Loading indicator
+                    // Loading spinner
                     SizedBox(
                       width: 40,
                       height: 40,

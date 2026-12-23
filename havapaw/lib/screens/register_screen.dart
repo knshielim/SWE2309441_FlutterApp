@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 
+// Sign-up page
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -11,6 +12,7 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
+// Handles creating an account
 class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -22,6 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirm = true;
   String? _errorMessage;
 
+  // Create the account
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -34,7 +37,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      // Back to the root; AuthWrapper now sees the signed-in user and opens the app.
+      // Go back to the start so the app opens
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
     } on Exception catch (e) {
       setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
@@ -231,6 +234,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  // Small label above a box
   Widget _buildLabel(String text) {
     return Text(
       text,

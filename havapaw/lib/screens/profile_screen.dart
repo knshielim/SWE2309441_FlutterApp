@@ -20,6 +20,7 @@ import 'notification_settings_screen.dart';
 import 'emergency_contacts_screen.dart';
 import '../widgets/shortcut_widgets.dart';
  
+// Profile tab
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
  
@@ -27,8 +28,9 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
  
+// Shows pets and account shortcuts
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Opens the form to add or edit a pet.
+  // Open the add or edit pet form
   void _showPetForm({Pet? pet}) {
     showModalBottomSheet(
       context: context,
@@ -47,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
  
-  // Asks the user to confirm before removing a pet.
+  // Ask before removing a pet
   void _confirmDelete(String petId, String petName, List<String> allPetIds) {
     showDialog(
       context: context,
@@ -97,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
-            // Which account is signed in, so pets saved under another account are easy to explain
+            // Show which account is signed in
             if ((FirebaseAuth.instance.currentUser?.email ?? '').isNotEmpty) ...[
               Row(
                 children: [
@@ -115,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             const SizedBox(height: 20),
  
-            // Pet section
+            // Pets
             ValueListenableBuilder<int>(
               valueListenable: SelectedPetService.notifier,
               builder: (context, _, child) {
@@ -128,18 +130,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (snapshot.hasError) {
                   return Center(child: Text('error_loading_pets'.tr()));
                 }
-                // No pets yet: fall through to the empty card below, which has the Add pet button
+                // No pets yet: show the card with the Add pet button
                 final pets = (snapshot.data?.docs ?? const [])
                     .map((doc) => Pet.fromMap(doc.data() as Map<String, dynamic>, doc.id))
                     .toList();
                 final petIds = pets.map((pet) => pet.id!).toList();
-                // After this frame: changing the selection notifies listeners, which must not happen mid-build
+                // Change the selected pet after drawing, not during
                 WidgetsBinding.instance.addPostFrameCallback((_) => SelectedPetService.ensureValidSelection(petIds));
                 final activePetIndex = SelectedPetService.activeIndex(petIds);
 
                 return Column(
                   children: [
-                    // Pet navigation header
+                    // Switch between pets
                     if (pets.isNotEmpty) ...[
                       GestureDetector(
                         onHorizontalDragEnd: (details) {
@@ -162,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Pet details table
+                      // Pet details
                       _DetailsCard(pet: pets[activePetIndex]),
                       const SizedBox(height: 14),
  
@@ -170,7 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _MeasurementsCard(pet: pets[activePetIndex]),
                       const SizedBox(height: 14),
  
-                      // Shortcuts to the collar, alert settings and help
+                      // Shortcuts
                       ShortcutList(items: [
                         ShortcutItem(
                           icon: Icons.bluetooth_rounded,
@@ -290,7 +292,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
  
-// ─── Pet Profile Card ──────────────────────────────────────────────────────────
+// Pet card
 class _PetProfileCard extends StatelessWidget {
   final Pet pet;
   final int totalPets;
@@ -407,7 +409,7 @@ class _PetProfileCard extends StatelessWidget {
     );
   }
  
-  // Calculates the pet's age from its birthday string.
+  // Work out the pet's age from the birthday
   String _calcAge(String birthday) {
     try {
       final dob = DateTime.parse(birthday);
@@ -420,7 +422,7 @@ class _PetProfileCard extends StatelessWidget {
   }
 }
  
-// ─── Details Card ─────────────────────────────────────────────────────────────
+// Details card
 class _DetailsCard extends StatelessWidget {
   final Pet pet;
   const _DetailsCard({required this.pet});
@@ -447,6 +449,7 @@ class _DetailsCard extends StatelessWidget {
   }
 }
  
+// One detail row
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
@@ -471,7 +474,7 @@ class _DetailRow extends StatelessWidget {
   }
 }
  
-// ─── Measurements Card ────────────────────────────────────────────────────────
+// Measurements card
 class _MeasurementsCard extends StatelessWidget {
   final Pet pet;
   const _MeasurementsCard({required this.pet});
@@ -497,6 +500,7 @@ class _MeasurementsCard extends StatelessWidget {
   }
 }
  
+// One measurement
 class _MeasureItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -516,7 +520,7 @@ class _MeasureItem extends StatelessWidget {
   }
 }
  
-// ─── Pet Form Bottom Sheet ────────────────────────────────────────────────────
+// Add or edit pet form
 class _PetFormSheet extends StatefulWidget {
   final Pet? existingPet;
   final Future<void> Function(Pet) onSave;
@@ -527,6 +531,7 @@ class _PetFormSheet extends StatefulWidget {
   State<_PetFormSheet> createState() => _PetFormSheetState();
 }
  
+// Pet form
 class _PetFormSheetState extends State<_PetFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
@@ -572,7 +577,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     super.dispose();
   }
  
-  // Saves the pet form to Firebase.
+  // Save the pet
   Future<void> _save() async {
     setState(() => _submitted = true);
     final formOk = _formKey.currentState!.validate();
@@ -582,7 +587,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     final uid = FirebaseAuth.instance.currentUser!.uid;
     String? imageBase64 = _existingImageBase64;
     
-    // Convert new image to Base64 if selected
+    // Turn the new photo into text for saving
     if (_selectedImage != null) {
       try {
         final bytes = await _selectedImage!.readAsBytes();
@@ -630,7 +635,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     }
   }
 
-  // Opens the gallery so the user can pick a pet photo.
+  // Pick a photo from the gallery
   Future<void> _pickImage() async {
     try {
       final XFile? image = await _imagePicker.pickImage(
@@ -672,7 +677,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle
+              // Drag handle
               Center(
                 child: Container(
                   width: 40, height: 4,
@@ -686,7 +691,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               ),
               const SizedBox(height: 20),
  
-              // Profile Image
+              // Photo
               Center(
                 child: GestureDetector(
                   onTap: _pickImage,
@@ -749,7 +754,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               ),
               const SizedBox(height: 14),
  
-              // Type dropdown
+              // Type
               _label('pet_type'.tr()),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
@@ -771,7 +776,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
               ),
               const SizedBox(height: 14),
  
-              // Breed dropdown
+              // Breed
               _label('breed'.tr()),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
@@ -875,8 +880,10 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     );
   }
  
+  // Small label above a box
   Widget _label(String text) => Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slateDark));
 
+  // Breeds for a pet type
   List<String> _getBreedsForType(String type) {
     switch (type) {
       case 'Dog':
@@ -888,6 +895,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     }
   }
 
+  // Pick the birthday
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,

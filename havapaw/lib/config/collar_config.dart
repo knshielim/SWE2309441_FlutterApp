@@ -1,3 +1,4 @@
+// Settings the app uses to talk to the collar and server
 class CollarConfig {
   CollarConfig._();
 

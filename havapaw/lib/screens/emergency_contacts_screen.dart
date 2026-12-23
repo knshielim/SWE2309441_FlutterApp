@@ -5,10 +5,11 @@ import '../services/emergency_contacts_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 
-/// Add, edit or remove the people who get the pet's live location in an emergency.
+// Add, edit or remove emergency contacts
 class EmergencyContactsScreen extends StatelessWidget {
   const EmergencyContactsScreen({super.key});
 
+  // Add or edit a contact
   static Future<void> _edit(BuildContext context, List<EmergencyContact> all, {int? index}) async {
     final result = await showDialog<EmergencyContact>(
       context: context,
@@ -24,6 +25,7 @@ class EmergencyContactsScreen extends StatelessWidget {
     await _save(context, next);
   }
 
+  // Remove a contact
   static Future<void> _remove(BuildContext context, List<EmergencyContact> all, int index) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -43,6 +45,7 @@ class EmergencyContactsScreen extends StatelessWidget {
     await _save(context, [...all]..removeAt(index));
   }
 
+  // Save the contacts
   static Future<void> _save(BuildContext context, List<EmergencyContact> list) async {
     try {
       await EmergencyContactsService.save(list);
@@ -139,6 +142,7 @@ class EmergencyContactsScreen extends StatelessWidget {
   }
 }
 
+// Contact form popup
 class _ContactDialog extends StatefulWidget {
   final EmergencyContact? initial;
   const _ContactDialog({this.initial});
@@ -147,6 +151,7 @@ class _ContactDialog extends StatefulWidget {
   State<_ContactDialog> createState() => _ContactDialogState();
 }
 
+// Name and phone boxes
 class _ContactDialogState extends State<_ContactDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.initial?.name ?? '');

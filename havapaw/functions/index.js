@@ -1,11 +1,11 @@
-// Cloud Functions: Virtual Vet, collar upload and alerts
+// Server code: Virtual Vet, collar upload and alerts
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 
-// Google AI Studio (Gemini) key, stored in Secret Manager: firebase functions:secrets:set GEMINI_API_KEY
+// Gemini key, kept in Secret Manager (set with: firebase functions:secrets:set GEMINI_API_KEY)
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
-// Model can be changed without code changes by adding GEMINI_MODEL=... to functions/.env
+// Model can be changed in functions/.env with GEMINI_MODEL=...
 const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-3.5-flash-lite" });
 
 class AiError extends Error {
@@ -15,12 +15,11 @@ class AiError extends Error {
   }
 }
 
-// Sends one prompt to Gemini and returns { text, model }. Throws AiError with the HTTP status on failure.
+// Ask Gemini and return its answer
 async function generateText({ system, user, temperature = 0.4, maxTokens = 400, timeoutMs = 25000 }) {
   const model = GEMINI_MODEL.value() || "gemini-3.5-flash-lite";
   const generationConfig = { temperature, maxOutputTokens: maxTokens };
-  // 2.5 models "think" first and that counts against maxOutputTokens; short notes do not need it.
-  // Newer models choose their own thinking, so the token limits below leave room for it.
+  // Leave room in the token limit for the model's thinking
   if (model.includes("2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -66,11 +65,11 @@ Rules:
   directly first, still grounded in the sensor data and classification
   provided, before adding any extra notes.`;
 
-// Virtual Vet (Gemini)
+// Virtual Vet
 exports.generateVirtualVetAdvice = onCall(
   { secrets: [GEMINI_API_KEY], cors: true, maxInstances: 10 },
   async (request) => {
-    // Only signed-in app users may use the AI key
+    // Only signed-in users can use the AI
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in to use the Virtual Vet.");
     }
@@ -128,11 +127,11 @@ ${trimmedQuestion
     } catch (err) {
       logger.error("Virtual Vet generation failed", err);
       if (err instanceof HttpsError) throw err;
-      // 429 = free-tier limit reached or no credit left
+      // 429 means the free limit is used up
       if (err && err.status === 429) {
         throw new HttpsError("resource-exhausted", "The AI service has no credit left or is busy.");
       }
-      // Pass on the AI service's reason (never the key) so problems can be fixed from the app
+      // Pass on the reason (never the key) so it can be fixed
       const reason = err instanceof AiError ? ` (Gemini HTTP ${err.status}: ${String(err.message).slice(0, 200)})` :
         err && err.name === "TimeoutError" ? " (Gemini did not answer in time)" : "";
       throw new HttpsError("internal", `Failed to generate Virtual Vet advice.${reason}`);
@@ -155,13 +154,14 @@ const HEALTH_COOLDOWN_MS = 15 * 60 * 1000;
 const GEOFENCE_COOLDOWN_MS = 5 * 60 * 1000;
 const CONSECUTIVE_READINGS_REQUIRED = 2; // ignore one-off sensor spikes
 
+// Compare two secrets safely
 function safeEqual(a, b) {
   const ba = Buffer.from(String(a));
   const bb = Buffer.from(String(b));
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-// Collar upload endpoint
+// Collar sends its readings here
 exports.ingestCollarData = onRequest(
   { cors: false, maxInstances: 20, invoker: "public" },
   async (req, res) => {
@@ -202,7 +202,7 @@ exports.ingestCollarData = onRequest(
       return;
     }
 
-    // Trust the device clock only if it is close to the server clock.
+    // Use the collar's clock only if it is close to the server's
     let timestamp = new Date(now).toISOString();
     if (typeof body.timestamp === "string") {
       const t = Date.parse(body.timestamp);
@@ -231,7 +231,7 @@ with the pet's normal, and one concrete thing to do now. Stay calm. Never give a
 diagnosis. If the change is large or the temperature is high, suggest contacting
 a vet. Plain text only, no emoji, no markdown.`;
 
-// AI note for a baseline deviation
+// Short AI note when the heart rate is unusual for this pet
 async function deviationAlert(pet, reading, dev) {
   const name = pet.name || "Your pet";
   const pct = Math.round(Math.abs(dev.deviation) * 100);
@@ -241,7 +241,7 @@ async function deviationAlert(pet, reading, dev) {
     type: "baselineDeviation",
     severity: Math.abs(dev.deviation) >= 0.5 ? 0.85 : 0.65,
     title: `${name}'s heart rate is ${pct}% ${dir} than usual`,
-    // Used if the AI service is unavailable.
+    // Used if the AI is not available
     body: `${name}'s ${stateText} heart rate is ${Math.round(reading.heartRate)} bpm; ` +
       `normal for ${name} is about ${Math.round(dev.baselineHr)} bpm. Check on ${name}.`,
     deviation: dev.deviation,
@@ -271,7 +271,7 @@ Temperature: ${reading.temperature ?? "n/a"} degC. SpO2: ${reading.bloodOxygen ?
   return alert;
 }
 
-// Push notification
+// Send a notification to the owner's phones
 async function sendPush(uid, petId, alert, { record: saveRecord = true } = {}) {
   const tokensSnap = await db.collection("users").doc(uid).collection("fcmTokens").get();
   const tokens = tokensSnap.docs.map((d) => d.id);
@@ -293,7 +293,7 @@ async function sendPush(uid, petId, alert, { record: saveRecord = true } = {}) {
   const result = await admin.messaging().sendEachForMulticast({
     tokens,
     notification: { title: alert.title, body: alert.body },
-    // alertId lets the app open this exact alert when the notification is tapped
+    // Lets the app open this alert when the notification is tapped
     data: { type: alert.type, petId: String(petId), alertId: saved ? saved.id : "" },
     android: {
       priority: "high",
@@ -316,7 +316,7 @@ async function sendPush(uid, petId, alert, { record: saveRecord = true } = {}) {
   );
 }
 
-// Alerts for each new collar reading
+// Check each new collar reading for alerts
 exports.onCollarReading = onDocumentCreated(
   { document: "users/{uid}/collarData/{docId}", maxInstances: 20, secrets: [GEMINI_API_KEY] },
   async (event) => {
@@ -337,7 +337,7 @@ exports.onCollarReading = onDocumentCreated(
     ]);
     if (!petDoc.exists) return;
 
-    // Daily summary for the app (written whatever the alert settings are).
+    // Update today's totals
     const inc = rules.dailySummaryIncrements(reading);
     if (inc) {
       const tsMs = Date.parse(reading.timestamp);
@@ -352,7 +352,7 @@ exports.onCollarReading = onDocumentCreated(
     }
 
     const pet = petDoc.data();
-    // Collar off the pet (probe at room temperature): no health alerts or baseline updates
+    // Collar is off the pet: no health alerts
     const offBody = rules.isOffBody(reading);
     const prefs = (userDoc.exists && userDoc.get("alertPrefs")) || {};
     if (prefs.push === false) return;
@@ -367,7 +367,7 @@ exports.onCollarReading = onDocumentCreated(
     const now = Date.now();
     const toSend = [];
 
-    // health (one alert per reading, only after consecutive abnormal readings)
+    // Health alert (only after several bad readings in a row)
     const hasVitals = !offBody && (typeof reading.heartRate === "number" || typeof reading.temperature === "number");
     if (offBody) {
       for (const t of ["highHeartRate", "stressWarning", "highTemperature"]) counts[t] = 0;
@@ -403,7 +403,7 @@ exports.onCollarReading = onDocumentCreated(
     }
     const newDaily = offBody ? daily : rules.addToDailyStats(daily, reading, today);
 
-    // low battery (once per discharge cycle)
+    // Low battery (once per charge)
     if (typeof reading.batteryLevel === "number") {
       if (reading.batteryLevel < rules.LOW_BATTERY_PCT && !lowBattery) {
         lowBattery = true;
@@ -420,7 +420,7 @@ exports.onCollarReading = onDocumentCreated(
       }
     }
 
-    // geofence (on exit; suppressed while the owner has Walk mode on)
+    // Left the safe zone (not while on a walk)
     const out = rules.isOutsideAllZones(reading, zones);
     if (out === true) {
       counts.outside = (counts.outside || 0) + 1;
@@ -446,7 +446,7 @@ exports.onCollarReading = onDocumentCreated(
       outside = false;
     }
 
-    // No merge: old days must drop out of the daily map.
+    // Replace the whole map so old days drop off
     await stateRef.set({ counts, lastSent, lowBattery, outside, daily: newDaily, updatedAt: now });
     for (const alert of toSend) {
       try {
@@ -458,9 +458,9 @@ exports.onCollarReading = onDocumentCreated(
   }
 );
 
-// Evening summary push, 8 pm Malaysia time
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
+// Evening summary at 8 pm Malaysia time
 exports.dailyDigest = onSchedule(
   { schedule: "0 20 * * *", timeZone: "Asia/Kuala_Lumpur", maxInstances: 1 },
   async () => {
@@ -497,9 +497,7 @@ exports.dailyDigest = onSchedule(
   }
 );
 
-// Emergency live location: the link the owner sends to contacts.
-// Shows the pet's newest position each time it is opened, and stops working once
-// the owner switches emergency mode off (the app marks the share inactive).
+// Live location page that emergency contacts open. Stops working when emergency mode is turned off
 exports.liveLocation = onRequest(
   { cors: false, maxInstances: 10, invoker: "public" },
   async (req, res) => {

@@ -7,11 +7,9 @@ import '../models/pet.dart';
 import '../services/geofence_service.dart';
 import '../theme/app_theme.dart';
 
-/// A short checklist for new users: add a pet, connect the collar, set a safe zone.
-/// Each step is a button that takes them to the right place. It hides itself once
-/// everything is done, or when the user closes it.
+// Setup checklist for new users: add a pet, connect the collar, set a safe zone
 class GettingStartedCard extends StatefulWidget {
-  final Pet? pet; // null when no pet has been added yet
+  final Pet? pet; // null if no pet yet
   final VoidCallback onAddPet;
   final VoidCallback onConnectCollar;
   final VoidCallback onSetSafeZone;
@@ -30,8 +28,9 @@ class GettingStartedCard extends StatefulWidget {
   State<GettingStartedCard> createState() => _GettingStartedCardState();
 }
 
+// Shows the checklist until it is done or closed
 class _GettingStartedCardState extends State<GettingStartedCard> {
-  bool _hidden = true; // stay hidden until we know the user has not closed it
+  bool _hidden = true; // hidden until we know it was not closed
 
   @override
   void initState() {
@@ -44,6 +43,7 @@ class _GettingStartedCardState extends State<GettingStartedCard> {
     });
   }
 
+  // Close the checklist for good
   void _close() {
     setState(() => _hidden = true);
     SharedPreferences.getInstance()
@@ -70,7 +70,7 @@ class _GettingStartedCardState extends State<GettingStartedCard> {
         ];
         final done = steps.where((s) => s.$1).length;
         if (done == steps.length) return const SizedBox.shrink();
-        // The first unfinished step is the one to do next
+        // The first step not done yet
         final next = steps.indexWhere((s) => !s.$1);
 
         return Container(
@@ -124,7 +124,7 @@ class _GettingStartedCardState extends State<GettingStartedCard> {
                   icon: steps[i].$2,
                   title: steps[i].$3.tr(),
                   desc: steps[i].$4.tr(),
-                  // Later steps need the earlier ones (a collar needs a pet)
+                  // A step needs the one before it
                   onTap: steps[i].$1 || (i > 0 && !steps[0].$1) ? null : steps[i].$5,
                 ),
             ],
@@ -135,6 +135,7 @@ class _GettingStartedCardState extends State<GettingStartedCard> {
   }
 }
 
+// One step
 class _StepRow extends StatelessWidget {
   final int number;
   final bool done;

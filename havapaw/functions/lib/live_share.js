@@ -1,12 +1,13 @@
-// Emergency live location: the page a contact sees when they open the shared link.
-// Pure functions only, so they can be tested without Firebase.
+// Live location page shown to emergency contacts (no Firebase here, so it is easy to test)
 
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 
+// Whether a code looks valid
 function isValidToken(t) {
   return typeof t === "string" && TOKEN_RE.test(t);
 }
 
+// Whether a GPS position is valid
 function validFix(lat, lng) {
   return (
     typeof lat === "number" && typeof lng === "number" &&
@@ -16,6 +17,7 @@ function validFix(lat, lng) {
   );
 }
 
+// Turn a saved time into a date
 function toDate(t) {
   if (!t) return null;
   if (typeof t.toDate === "function") return t.toDate(); // Firestore Timestamp
@@ -23,8 +25,7 @@ function toDate(t) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-// Picks the position to show: the collar's newest GPS fix (newest first in `readings`),
-// otherwise the owner's phone position saved when they shared the link.
+// Pick the spot to show: the collar's newest GPS, or else the owner's phone location
 function pickPosition(readings, phone) {
   for (const r of readings || []) {
     if (validFix(r.latitude, r.longitude)) {
@@ -37,10 +38,12 @@ function pickPosition(readings, phone) {
   return null;
 }
 
+// Make text safe to put in a web page
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
 }
 
+// Show a time as "x min ago"
 function timeAgo(at, now) {
   if (!at) return "";
   const min = Math.max(0, Math.round((now - at.getTime()) / 60000));
@@ -58,6 +61,7 @@ main{max-width:640px;margin:0 auto;padding:16px}h1{font-size:22px;margin:8px 0}
 .muted{color:#64748b;font-size:14px}iframe{width:100%;height:320px;border:0;border-radius:12px}
 a.btn{display:block;text-align:center;background:#0f9b8e;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:12px;margin-top:12px}`;
 
+// Wrap content in a simple web page
 function page(title, body, { refresh = false } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -66,7 +70,7 @@ function page(title, body, { refresh = false } = {}) {
 <body><main>${body}<p class="muted">Shared with HavaPaw.</p></main></body></html>`;
 }
 
-// Page shown while sharing is on. `pos` is from pickPosition (or null).
+// Page shown while sharing
 function renderLivePage({ petName, pos, now = Date.now() }) {
   const name = escapeHtml(petName || "The pet");
   if (!pos) {
@@ -90,14 +94,13 @@ position was not shared. This page checks again every minute.</p></div>`, { refr
 <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${lat},${lng}">Open in Google Maps</a></div>`, { refresh: true });
 }
 
+// Page shown after sharing stops
 function renderEndedPage() {
   return page("Location sharing has ended", `<h1>Location sharing has ended</h1>
 <div class="card"><p>The owner has switched emergency mode off, so this pet's location is no longer shared.</p></div>`);
 }
 
-// A link is live only while its share is active AND the pet still points at this
-// token. Turning emergency mode off removes the token from the pet, so sharing
-// stops even if marking the share inactive failed.
+// The link works only while sharing is on and the pet still has this code
 function isShareLive(share, pet, token) {
   return Boolean(share && share.active === true && pet && pet.emergencyShareToken === token);
 }

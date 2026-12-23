@@ -7,8 +7,10 @@ const BASE_TEMP_LIMIT = 39.5;
 const LOW_BATTERY_PCT = 15;
 const BATTERY_RECOVER_PCT = 25;
 
+// Keep a number between two limits
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+// Pet's age in years
 function petAgeYears(birthday, now = new Date()) {
   const d = new Date(birthday);
   if (Number.isNaN(d.getTime())) return 0;
@@ -18,6 +20,7 @@ function petAgeYears(birthday, now = new Date()) {
   return age;
 }
 
+// Heart rate alert limit for this pet
 function heartRateThreshold(pet, now = new Date()) {
   const type = String(pet.type || "dog").toLowerCase();
   const age = petAgeYears(pet.birthday, now);
@@ -29,6 +32,7 @@ function heartRateThreshold(pet, now = new Date()) {
   return clamp(max, 60, 220);
 }
 
+// Temperature alert limit for this pet
 function temperatureThreshold(pet, now = new Date()) {
   const type = String(pet.type || "dog").toLowerCase();
   const age = petAgeYears(pet.birthday, now);
@@ -38,6 +42,7 @@ function temperatureThreshold(pet, now = new Date()) {
   return clamp(t, 38.0, 41.0);
 }
 
+// Distance between two GPS points in metres
 function distanceMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const rad = (x) => (x * Math.PI) / 180;
@@ -49,8 +54,10 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+// Whether a value is a real number
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
+// All health alerts for a reading
 function healthAlerts(reading, pet, now = new Date()) {
   const out = [];
   const maxHr = heartRateThreshold(pet, now);
@@ -86,12 +93,14 @@ function healthAlerts(reading, pet, now = new Date()) {
   return out;
 }
 
+// The most serious health alert
 function topHealthAlert(reading, pet, now = new Date()) {
   const all = healthAlerts(reading, pet, now);
   if (all.length === 0) return null;
   return all.reduce((a, b) => (b.severity > a.severity ? b : a));
 }
 
+// Whether the pet is outside every safe zone
 function isOutsideAllZones(reading, zones) {
   if (!isNum(reading.latitude) || !isNum(reading.longitude)) return null;
   if (!zones || zones.length === 0) return null;
@@ -105,15 +114,18 @@ const BASELINE_DAYS = 3;
 const MIN_BASELINE_SAMPLES = 60; // about 30 minutes of uploads in that state
 const DEVIATION_THRESHOLD = 0.35;
 
+// Day in UTC as YYYY-MM-DD
 function dayKey(ms) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+// Resting or active, from the steps
 function activityState(reading) {
   if (!isNum(reading.steps)) return null;
   return reading.steps < REST_STEPS ? "rest" : "active";
 }
 
+// Add a reading to the daily heart-rate stats
 function addToDailyStats(daily, reading, today) {
   const out = { ...(daily || {}) };
   const st = activityState(reading);
@@ -127,6 +139,7 @@ function addToDailyStats(daily, reading, today) {
   return Object.fromEntries(keep.map((k) => [k, out[k]]));
 }
 
+// The pet's usual heart rate from earlier days
 function baselineHeartRate(daily, today, state) {
   const days = Object.keys(daily || {})
     .filter((k) => k < today)
@@ -142,6 +155,7 @@ function baselineHeartRate(daily, today, state) {
   return { mean: sum / n, samples: n, days: days.length };
 }
 
+// Check if the heart rate is far from the pet's usual
 function deviationCheck(reading, daily, today) {
   const state = activityState(reading);
   if (!state || !isNum(reading.heartRate)) return null;
@@ -154,21 +168,22 @@ function deviationCheck(reading, daily, today) {
 
 const APP_RESTING_STEPS_CUTOFF = 150;
 
-// Day in Malaysia time (UTC+8) as YYYY-MM-DD
+// Day in Malaysia time as YYYY-MM-DD
 function localDayKey(ms) {
   return new Date(ms + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-// Below this the temperature probe is reading room air, so the collar is off the pet
+// Below this the collar is reading room air, so it is off the pet
 const OFF_BODY_TEMP_C = 32;
 
-// Cold probe and no skin contact on the heart-rate sensor (older readings have no skinContact)
+// Collar is off if it is cold and not touching the skin
 function isOffBody(reading) {
   return isNum(reading.temperature) && reading.temperature < OFF_BODY_TEMP_C && reading.skinContact !== true;
 }
 
+// What to add to today's totals for a reading
 function dailySummaryIncrements(reading) {
-  // Off-body readings are only counted, so they do not skew activity or the baseline
+  // Off-pet readings are only counted, so they do not change the averages
   if (isOffBody(reading)) return { offBodyN: 1 };
   const inc = {};
   if (isNum(reading.steps)) {
@@ -183,7 +198,7 @@ function dailySummaryIncrements(reading) {
   return Object.keys(inc).length ? inc : null;
 }
 
-// Activity goal (same as ActivityGoal in the app). The collar uploads every 30 s.
+// Daily activity goal (same as the app). The collar uploads every 30 seconds
 const MINUTES_PER_READING = 0.5;
 
 function activityGoalMinutes(pet, now = new Date()) {
@@ -196,11 +211,12 @@ function activityGoalMinutes(pet, now = new Date()) {
   return goal;
 }
 
+// Active minutes from today's totals
 function activeMinutes(stats) {
   return Math.round(((stats && stats.activeN) || 0) * MINUTES_PER_READING);
 }
 
-// Evening summary push for one pet
+// Evening summary message for one pet
 function digestMessage(pet, today, previousDays, alertsToday, now = new Date()) {
   const name = pet.name || "Your pet";
   const readings = (today && today.stepsN) || 0;
@@ -232,6 +248,7 @@ function digestMessage(pet, today, previousDays, alertsToday, now = new Date()) 
   };
 }
 
+// Keep only valid values from the collar upload
 function sanitizeReading(body) {
   const num = (key, lo, hi, int = false) => {
     if (body[key] === undefined || body[key] === null) return undefined;
@@ -262,7 +279,7 @@ function sanitizeReading(body) {
   }
 }
 
-// Weekly summary and recent journal entries from the app, as plain text for the prompt
+// Weekly summary and journal as plain text for the AI
 function formatOwnerContext(context) {
   if (!context || typeof context !== "object") return "";
   const clip = (v, n) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, n);

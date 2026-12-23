@@ -1,4 +1,4 @@
-// Random Forest (TFLite) health classifier
+// AI model (Random Forest) that guesses what the pet is doing
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart' show rootBundle;
@@ -9,13 +9,15 @@ import '../models/pet.dart';
 import 'health_intelligence_service.dart';
 import 'baseline_calibration_service.dart';
 
+// What the pet is doing
 enum PetActivityState { resting, active, stressed, anomaly }
 
+// The model's result
 class MLClassificationResult {
   final PetActivityState state;
   final double confidence;
   final Map<PetActivityState, double> allProbabilities;
-  // True when the collar's temperature was a skin/fur reading and was left out of the prediction.
+  // True if the collar temperature was left out
   final bool temperatureExcluded;
 
   MLClassificationResult({
@@ -26,6 +28,7 @@ class MLClassificationResult {
   });
 }
 
+// Runs the AI model on the phone
 class MLHealthClassifierService {
   static Interpreter? _interpreter;
   static Map<String, dynamic>? _metadata;
@@ -41,6 +44,7 @@ class MLHealthClassifierService {
     PetActivityState.anomaly,
   ];
 
+  // Load the model once
   static Future<void> ensureLoaded() async {
     if (_interpreter != null || _loading) return;
     _loading = true;
@@ -53,6 +57,7 @@ class MLHealthClassifierService {
     }
   }
 
+  // Run the model on a reading
   static Future<MLClassificationResult?> classify(
     CollarData reading,
     Pet pet,
@@ -93,13 +98,14 @@ class MLHealthClassifierService {
     );
   }
 
-  // The model was trained on core body temperature (about 38-39 C). The collar's probe sits on
-  // fur/skin and reads several degrees lower, which the model would treat as a severe anomaly.
-  // Readings below this are taken as surface temperatures and replaced by a neutral core value.
+  // The model learned from body temperature, but the collar reads the fur, which is cooler. Readings below
+  // this are treated as fur readings
   static const double minCoreTemperatureC = 37.0;
 
+  // Whether a temperature is a fur reading
   static bool isSurfaceTemperature(double tempC) => tempC < minCoreTemperatureC;
 
+  // Get the reading ready for the model
   static List<double>? buildFeatureVector(
     CollarData reading,
     Pet pet,
@@ -111,11 +117,11 @@ class MLHealthClassifierService {
     final measuredTemp = reading.temperature;
     final steps = reading.steps ?? 0;
     if (heartRate == null || measuredTemp == null) return null;
-    // Neutral resting core temperature (the training data's baseline) when the probe reads the surface
+    // Use a normal body temperature instead of the fur reading
     final neutralCore = pet.type.toLowerCase() == 'dog' ? 38.5 : 38.8;
     final temperature = isSurfaceTemperature(measuredTemp) ? neutralCore : measuredTemp;
 
-    final spo2 = reading.bloodOxygen ?? 97.5; // sensible default if unavailable
+    final spo2 = reading.bloodOxygen ?? 97.5; // normal value if missing
     final activityIndex = HealthIntelligenceService.calculateActivityIndex(
       reading.accelerometerX,
       reading.accelerometerY,
@@ -154,6 +160,7 @@ class MLHealthClassifierService {
     _interpreter = null;
   }
 
+  // Scale the numbers the same way as in training
   static List<double> normalizeFeatures(List<double> features, List<num> mean, List<num> std) {
     return List<double>.generate(features.length, (i) {
       final s = std[i].toDouble();
