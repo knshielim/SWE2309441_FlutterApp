@@ -59,6 +59,11 @@ Rules:
 - Reference the pet by name and be specific about which reading(s) triggered
   the note (e.g. "your heart rate reading was..."), not generic filler.
 - Always end with a brief reminder that this is guidance, not a diagnosis.
+- The collar measures skin temperature, which is usually a few degrees below core
+  body temperature. A reading of about 32 to 38 degC is normal for the collar: do not
+  call it a low body temperature or say the pet is too cold because of it.
+- Resting heart rates of about 140 to 220 bpm are normal for cats. Do not call them
+  high unless the predicted state is stressed or anomaly.
 - If recent history (weekly summary, owner's journal) is given, use it when it is
   relevant (e.g. a recent food change, vomiting or a vet visit), and mention it.
 - If the owner asks a specific free-text question, answer THAT question

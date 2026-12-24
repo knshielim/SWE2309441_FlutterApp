@@ -195,11 +195,13 @@ class VirtualCollar:
         self.anomaly = "fever"
         self.battery = 90.0
         self.outside = False
+        self.custom = None  # (lat, lng) chosen with goto / move / route
+        self.route_id = 0   # changes to cancel a running route
         self.running = True
 
     def location(self):
-        lat, lng = self.config["home"]
-        if self.outside:
+        lat, lng = self.custom or self.config["home"]
+        if self.outside and not self.custom:
             lat += 3 * self.config["radius"] / 111_000  # 3 zone radii north
         return lat + random.gauss(0, 0.00003), lng + random.gauss(0, 0.00003)
 
@@ -227,7 +229,22 @@ class VirtualCollar:
         label = self.state + (f" ({self.anomaly})" if self.state == "anomaly" else "")
         print(f"[{datetime.now():%H:%M:%S}] {label}: HR {body['heartRate']}, {body['temperature']} C, "
               f"SpO2 {body['bloodOxygen']}%, steps {body['steps']}, battery {body['batteryLevel']}%"
-              f"{', OUTSIDE zone' if self.outside else ''} -> {code}")
+              f"{', OUTSIDE zone' if self.outside else ''}{f', at {self.custom[0]:.6f},{self.custom[1]:.6f}' if self.custom else ''} -> {code}")
+
+    def play_route(self, points, seconds):
+        self.route_id += 1
+        my_id = self.route_id
+        for i, p in enumerate(points, 1):
+            if self.route_id != my_id or not self.running:
+                return
+            self.custom, self.outside = p, False
+            print(f"Route point {i}/{len(points)}: {p[0]:.6f}, {p[1]:.6f}")
+            self.send()
+            for _ in range(int(seconds * 10)):
+                if self.route_id != my_id or not self.running:
+                    return
+                time.sleep(0.1)
+        print("Route finished. The pet stays at the last point (type home to go back).")
 
     def loop(self):
         while self.running:
@@ -242,7 +259,38 @@ HELP = """Commands:
   resting | active | stressed | deviation
   anomaly [fever|hypoxia|tachycardia|dehydration]
   battery <0-100>     outside | home
+  goto <lat> <lng>    put the pet at exact coordinates, e.g. goto 2.8330 101.7075
+  move <m> <dir>      metres from home; dir = north|south|east|west or degrees, e.g. move 120 east
+  route <file> [sec]  walk the pet along a list of lat,lng points, one every [sec] s (default 10, min 5); route stop
   send                status | help | quit"""
+
+
+BEARINGS = {"north": 0, "n": 0, "east": 90, "e": 90, "south": 180, "s": 180, "west": 270, "w": 270}
+
+
+def read_route(path):
+    points = []
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        parts = line.replace(",", " ").split()
+        try:
+            lat, lng = float(parts[0]), float(parts[1])
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                raise ValueError
+        except (IndexError, ValueError):
+            raise ValueError(f"line {n}: expected latitude, longitude")
+        points.append((lat, lng))
+    if not points:
+        raise ValueError("no points found")
+    return points
+
+
+def offset(lat, lng, metres, bearing_deg):
+    b = math.radians(bearing_deg)
+    return (lat + metres * math.cos(b) / 111_000,
+            lng + metres * math.sin(b) / (111_000 * math.cos(math.radians(lat))))
 
 
 def cmd_run(args):
@@ -273,12 +321,50 @@ def cmd_run(args):
             print(f"Battery set to {int(collar.battery)}%")
         elif cmd in ("outside", "home"):
             collar.outside = cmd == "outside"
+            collar.custom = None
             print("Moved outside the safe zone" if collar.outside else "Back home")
+        elif cmd == "goto":
+            try:
+                lat, lng = float(words[1]), float(words[2])
+                if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                    raise ValueError
+            except (IndexError, ValueError):
+                print("Usage: goto <latitude> <longitude>, e.g. goto 2.8330 101.7075")
+                continue
+            collar.custom, collar.outside = (lat, lng), False
+            print(f"Pet is now at {lat:.6f}, {lng:.6f}. Type send to report it now.")
+        elif cmd == "move":
+            try:
+                metres = float(words[1])
+                d = words[2]
+                deg = BEARINGS[d] if d in BEARINGS else float(d)
+            except (IndexError, ValueError):
+                print("Usage: move <metres> <north|south|east|west|degrees>, e.g. move 120 east")
+                continue
+            hlat, hlng = collar.config["home"]
+            collar.custom, collar.outside = offset(hlat, hlng, metres, deg), False
+            print(f"Pet is now {metres:g} m from home towards {d}: {collar.custom[0]:.6f}, {collar.custom[1]:.6f}")
+        elif cmd == "route":
+            if len(words) > 1 and words[1] == "stop":
+                collar.route_id += 1
+                print("Route stopped. The pet stays where it is.")
+                continue
+            if len(words) < 2:
+                print("Usage: route <file> [seconds between points], e.g. route tools\\HavaPaw_route.txt 10")
+                continue
+            try:
+                points = read_route(words[1])
+                secs = max(float(words[2]), 5) if len(words) > 2 else 10.0
+            except (OSError, ValueError) as e:
+                print(f"Cannot use that route: {e}")
+                continue
+            print(f"Walking {len(points)} points, one every {secs:g} s. Type route stop to cancel.")
+            threading.Thread(target=collar.play_route, args=(points, secs), daemon=True).start()
         elif cmd == "send":
             collar.send()
         elif cmd == "status":
             print(f"state={collar.state} anomaly={collar.anomaly} battery={int(collar.battery)}% "
-                  f"outside={collar.outside}")
+                  f"outside={collar.outside} position={collar.custom or collar.config['home']}")
         else:
             print(HELP)
     collar.running = False

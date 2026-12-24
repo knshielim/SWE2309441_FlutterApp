@@ -2,11 +2,12 @@
 // Collar sensors: heart rate, oxygen, temperature, steps, battery
 #include <stdint.h>
 
-static const float    STEP_THRESHOLD_G       = 0.18f;  // |a| must exceed its slow average by this much
+static const float    STEP_SMOOTHING         = 0.3f;   // smooths out the small extra bumps inside one step
+static const float    STEP_THRESHOLD_G       = 0.08f;  // smoothed |a| must exceed its slow average by this much
 static const uint32_t MIN_STEP_INTERVAL_MS   = 250;    // ignore peaks closer than this (max ~4 steps/s)
 static const uint32_t MAX_STEP_INTERVAL_MS   = 1500;   // a longer pause ends the walking run
 static const int      STEPS_TO_CONFIRM       = 5;      // peaks in a steady rhythm before any are counted
-static const float    RHYTHM_TOLERANCE       = 0.3f;   // each gap may differ from the last by at most 30%
+static const float    RHYTHM_TOLERANCE       = 0.4f;   // each gap may differ from the average gap by about 40%
 
 static const int      STEP_WINDOW_MIN        = 5;
 static const uint32_t STEP_MIN_ELAPSED_MS    = 60000;  // do not report steps in the first minute after boot
@@ -56,27 +57,29 @@ struct MedianFilter {
 // counted
 struct StepDetector {
   float baseline = 1.0f;     // slow average of |a| (about 1 g, gravity)
+  float smooth = 1.0f;       // |a| without the small extra bumps
   bool  aboveThreshold = false;
   uint32_t lastPeakMs = 0;
-  uint32_t lastGapMs = 0;
+  float avgGapMs = 0;        // average gap in the current run
   bool  hasPeak = false;
   int   runLength = 0;       // peaks in the current steady run
   bool  confirmed = false;   // run reached STEPS_TO_CONFIRM, so steps are now counted as they happen
 
-  void resetRun() { runLength = 0; confirmed = false; lastGapMs = 0; }
+  void resetRun() { runLength = 0; confirmed = false; avgGapMs = 0; }
 
   // A peak that keeps the rhythm
   bool continuesRhythm(uint32_t gap) const {
     if (gap > MAX_STEP_INTERVAL_MS) return false;
-    if (lastGapMs == 0) return true;
-    float ratio = (float)gap / (float)lastGapMs;
+    if (avgGapMs == 0) return true;
+    float ratio = (float)gap / avgGapMs;
     return ratio >= 1.0f - RHYTHM_TOLERANCE && ratio <= 1.0f / (1.0f - RHYTHM_TOLERANCE);
   }
 
   // Returns how many steps to add now
   uint32_t update(float magG, uint32_t nowMs) {
     baseline += 0.02f * (magG - baseline);          // ~1 s time constant at 50 Hz
-    float dev = magG - baseline;
+    smooth += STEP_SMOOTHING * (magG - smooth);
+    float dev = smooth - baseline;
     uint32_t steps = 0;
 
     if (hasPeak && runLength > 0 && (uint32_t)(nowMs - lastPeakMs) > MAX_STEP_INTERVAL_MS) {
@@ -90,10 +93,10 @@ struct StepDetector {
 
       if (!hasPeak || runLength == 0) {
         runLength = 1;                              // first peak of a possible run
-        lastGapMs = 0;
+        avgGapMs = 0;
       } else if (continuesRhythm(gap)) {
         runLength++;
-        lastGapMs = gap;
+        avgGapMs = avgGapMs == 0 ? (float)gap : avgGapMs + 0.3f * ((float)gap - avgGapMs);
         if (confirmed) {
           steps = 1;
         } else if (runLength >= STEPS_TO_CONFIRM) {
