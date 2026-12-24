@@ -1,9 +1,5 @@
-"""Compare heart rate and movement in public recordings of five dogs (Section 5.7.4).
-
+"""
 Data: Garcia-Loya et al. (2025), https://doi.org/10.1016/j.patrec.2025.06.018
-1. Download "Feature CSVs.zip" from
-   https://github.com/eliafg/Automatic-Canine-Emotion-Recognition-Through-Multimodal-Approach-DATASET-
-2. Unzip it, then run:  python check_stress_rule.py "path/to/Feature CSVs"
 """
 import sys
 from pathlib import Path
