@@ -851,5 +851,8 @@
   "saved_offline": "Disimpan di ponsel ini. Akan diunggah saat koneksi internet kembali.",
   "error_saving_pet": "Tidak dapat menyimpan hewan",
   "signin_history_note": "Daftar ini mencakup semua akun yang dipakai di ponsel ini, terbaru di atas.",
-  "signed_out_reinstalled": "Anda keluar karena aplikasi dipasang ulang pada {time}. Pemasangan seperti ini selalu menghapus data masuk. Silakan masuk lagi."
+  "signed_out_reinstalled": "Anda keluar karena aplikasi dipasang ulang pada {time}. Pemasangan seperti ini selalu menghapus data masuk. Silakan masuk lagi.",
+  "pet_no_gps": "Belum ada posisi GPS dari kalung. GPS perlu pandangan langit yang jelas, jadi biasanya tidak berfungsi di dalam ruangan. Pin muncul setelah kalung mendapat sinyal di luar.",
+  "pet_gps_old": "Pin menunjukkan posisi GPS terakhir, dari {time}. Kalung belum mendapat GPS sejak itu (normal di dalam ruangan).",
+  "no_gps_short": "Belum ada GPS"
 }

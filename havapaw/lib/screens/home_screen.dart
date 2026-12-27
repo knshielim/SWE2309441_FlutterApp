@@ -395,6 +395,8 @@ class _HomeTabState extends State<_HomeTab> {
                                           // Safe zone status
                                           if (geofences.isEmpty)
                                             _ZoneChip(icon: Icons.add_location_alt_rounded, label: 'no_safe_zone'.tr(), color: AppColors.textGrey)
+                                          else if (!hasPetLocation)
+                                            _ZoneChip(icon: Icons.location_disabled_rounded, label: 'no_gps_short'.tr(), color: AppColors.textGrey)
                                           else if (isOutside && !isOnWalk)
                                             _ZoneChip(
                                               icon: Icons.warning_rounded,
@@ -515,8 +517,14 @@ class _HomeTabState extends State<_HomeTab> {
                                   ),
                                   if (hasUserLocation || hasPetLocation) ...[
                                     const SizedBox(height: 10),
-                                    MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty),
+                                    MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty, showPet: hasPetLocation),
                                   ],
+                                  // Say why the pet pin is missing, or how old it is
+                                  if (pet.id != null)
+                                    StreamBuilder<DateTime?>(
+                                      stream: PetLocationService.getLocationTimestamp(pet.id!),
+                                      builder: (context, t) => PetGpsNote(hasLocation: hasPetLocation, fixTime: t.data),
+                                    ),
                                   if (!hasUserLocation && !hasPetLocation) ...[
                                     const SizedBox(height: 10),
                                     Text(

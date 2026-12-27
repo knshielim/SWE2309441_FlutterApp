@@ -851,5 +851,8 @@
   "saved_offline": "Disimpan pada telefon ini. Ia akan dimuat naik apabila sambungan internet pulih.",
   "error_saving_pet": "Tidak dapat menyimpan haiwan",
   "signin_history_note": "Senarai ini merangkumi semua akaun yang digunakan pada telefon ini, yang terbaru dahulu.",
-  "signed_out_reinstalled": "Anda telah dilog keluar kerana aplikasi dipasang semula pada {time}. Pemasangan cara ini sentiasa memadamkan log masuk. Sila log masuk semula."
+  "signed_out_reinstalled": "Anda telah dilog keluar kerana aplikasi dipasang semula pada {time}. Pemasangan cara ini sentiasa memadamkan log masuk. Sila log masuk semula.",
+  "pet_no_gps": "Belum ada kedudukan GPS daripada kolar. GPS memerlukan pandangan langit yang jelas, jadi biasanya tidak berfungsi di dalam bangunan. Pin akan muncul apabila kolar mendapat isyarat di luar.",
+  "pet_gps_old": "Pin menunjukkan kedudukan GPS terakhir, pada {time}. Kolar tiada GPS sejak itu (biasa di dalam bangunan).",
+  "no_gps_short": "Tiada GPS"
 }

@@ -77,8 +77,9 @@ class YouMapMarker extends StatelessWidget {
 class MapLegend extends StatelessWidget {
   final bool showYou;
   final bool showZone;
+  final bool showPet;
 
-  const MapLegend({super.key, this.showYou = true, this.showZone = true});
+  const MapLegend({super.key, this.showYou = true, this.showZone = true, this.showPet = true});
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +105,7 @@ class MapLegend extends StatelessWidget {
       spacing: 14,
       runSpacing: 6,
       children: [
-        item(dot(MapColors.pet), 'map_legend_pet'.tr()),
+        if (showPet) item(dot(MapColors.pet), 'map_legend_pet'.tr()),
         if (showZone)
           item(
             Container(
@@ -120,6 +121,39 @@ class MapLegend extends StatelessWidget {
           ),
         if (showYou) item(dot(MapColors.you), 'map_legend_you'.tr()),
       ],
+    );
+  }
+}
+
+// Note under the map when the pet's position is missing or old
+class PetGpsNote extends StatelessWidget {
+  final bool hasLocation;
+  final DateTime? fixTime;
+
+  const PetGpsNote({super.key, required this.hasLocation, this.fixTime});
+
+  // A position older than this is shown with how long ago it was
+  static const Duration oldAfter = Duration(minutes: 5);
+
+  @override
+  Widget build(BuildContext context) {
+    String? text;
+    if (!hasLocation) {
+      text = 'pet_no_gps'.tr();
+    } else if (fixTime != null && DateTime.now().difference(fixTime!) > oldAfter) {
+      text = 'pet_gps_old'.tr(namedArgs: {'time': DateFormat('d MMM, HH:mm').format(fixTime!.toLocal())});
+    }
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.satellite_alt_rounded, size: 16, color: AppColors.textGrey),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textGrey, height: 1.4))),
+        ],
+      ),
     );
   }
 }
