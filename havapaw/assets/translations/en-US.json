@@ -843,5 +843,6 @@
   "signed_out_reinstalled": "You were signed out because the app was installed again at {time}. Installing this way always clears the sign-in. Please sign in again.",
   "pet_no_gps": "No GPS position from the collar yet. GPS needs a clear view of the sky, so it usually does not work indoors. The pin appears once the collar gets a fix outside.",
   "pet_gps_old": "Pin shows the last GPS position, from {time}. The collar has had no GPS since (normal indoors).",
-  "no_gps_short": "No GPS yet"
+  "no_gps_short": "No GPS yet",
+  "gps_last_seen": "Last GPS {time}"
 }

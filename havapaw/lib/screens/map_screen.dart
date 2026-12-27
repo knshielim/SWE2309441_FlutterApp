@@ -204,13 +204,17 @@ class _MapScreenState extends State<MapScreen> {
                         final geofences = geofenceSnapshot.data ?? [];
                         final hasActiveGeofence = geofences.isNotEmpty;
 
-                        return StreamBuilder<LatLng?>(
-                          stream: pet.id != null ? PetLocationService.getPetLocation(pet.id!) : Stream.value(null),
+                        return StreamBuilder<(LatLng, DateTime?)?>(
+                          stream: pet.id != null ? PetLocationService.lastFix(pet.id!) : Stream.value(null),
                           builder: (context, petLocationSnapshot) {
-                            final petLocation = petLocationSnapshot.data;
+                            final petLocation = petLocationSnapshot.data?.$1;
+                            final fixTime = petLocationSnapshot.data?.$2;
+                            // An old position is only where the pet was, not where it is now
+                            final oldFix = fixTime != null && DateTime.now().difference(fixTime) > PetGpsNote.oldAfter;
                             final hasPetLocation = petLocation != null &&
                                 petLocation.latitude.isFinite &&
-                                petLocation.longitude.isFinite;
+                                petLocation.longitude.isFinite &&
+                                !oldFix;
 
                             // Is the pet outside the safe zone?
                             bool isOutside = false;
@@ -218,7 +222,7 @@ class _MapScreenState extends State<MapScreen> {
                               isOutside = !GeofenceService.isPetWithinGeofence(petLocation, geofences.first);
                             }
 
-                            final isWithinSafeZone = hasActiveGeofence && !isOutside;
+                            final isWithinSafeZone = hasActiveGeofence && hasPetLocation && !isOutside;
 
                             return ValueListenableBuilder<bool>(
                               valueListenable: WalkStateService.notifier,
@@ -325,10 +329,12 @@ class _MapScreenState extends State<MapScreen> {
                       final activePetIndex = SelectedPetService.activeIndex(petIds);
                       final pet = pets[activePetIndex];
 
-                      return StreamBuilder<LatLng?>(
-                        stream: pet.id != null ? PetLocationService.getPetLocation(pet.id!) : Stream.value(null),
+                      return StreamBuilder<(LatLng, DateTime?)?>(
+                        stream: pet.id != null ? PetLocationService.lastFix(pet.id!) : Stream.value(null),
                         builder: (context, petLocationSnapshot) {
-                          final petLocation = petLocationSnapshot.data;
+                          final petLocation = petLocationSnapshot.data?.$1;
+                          final fixTime = petLocationSnapshot.data?.$2;
+                          final oldFix = fixTime != null && DateTime.now().difference(fixTime) > PetGpsNote.oldAfter;
                           final hasUserLocation = _currentPosition != null &&
                               _currentPosition!.latitude.isFinite &&
                               _currentPosition!.longitude.isFinite;
@@ -344,16 +350,12 @@ class _MapScreenState extends State<MapScreen> {
                                   builder: (context, geofenceSnapshot) {
                                     if (geofenceSnapshot.hasError) debugPrint('Geofence stream error: ${geofenceSnapshot.error}');
                         final geofences = geofenceSnapshot.data ?? [];
-                                    return _buildInteractiveMap(pet, geofences, petLocation);
+                                    return _buildInteractiveMap(pet, geofences, petLocation, oldFix: oldFix);
                                   },
                                 ),
                               ),
                               // Say why the pet pin is missing, or how old it is
-                              if (pet.id != null && hasUserLocation)
-                                StreamBuilder<DateTime?>(
-                                  stream: PetLocationService.getLocationTimestamp(pet.id!),
-                                  builder: (context, t) => PetGpsNote(hasLocation: hasPetLocation, fixTime: t.data),
-                                ),
+                              if (hasUserLocation || hasPetLocation) PetGpsNote(hasLocation: hasPetLocation, fixTime: fixTime),
                               const SizedBox(height: 12),
                               if (!hasUserLocation && !hasPetLocation)
                                 _MapLocationHint(
@@ -421,7 +423,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   // Live map with the safe zone and markers
-  Widget _buildInteractiveMap(Pet pet, List<Geofence> geofences, LatLng? petLocation) {
+  Widget _buildInteractiveMap(Pet pet, List<Geofence> geofences, LatLng? petLocation, {bool oldFix = false}) {
     final hasUserLocation = _currentPosition != null &&
         _currentPosition!.latitude.isFinite &&
         _currentPosition!.longitude.isFinite;
@@ -431,6 +433,7 @@ class _MapScreenState extends State<MapScreen> {
 
     // Red pin when the pet is outside the safe zone
     final petOutside = hasPetLocation &&
+        !oldFix &&
         geofences.isNotEmpty &&
         !GeofenceService.isPetWithinGeofence(petLocation, geofences.first) &&
         !WalkStateService.notifier.value;
@@ -554,7 +557,8 @@ class _MapScreenState extends State<MapScreen> {
                             SnackBar(content: Text(pet.name)),
                           );
                         },
-                        child: PetMapMarker(size: 44, outside: petOutside),
+                        // Faded when the position is old
+                        child: Opacity(opacity: oldFix ? 0.5 : 1, child: PetMapMarker(size: 44, outside: petOutside)),
                       ),
                     ),
                   ],
