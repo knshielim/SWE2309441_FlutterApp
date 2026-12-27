@@ -348,6 +348,12 @@ class _MapScreenState extends State<MapScreen> {
                                   },
                                 ),
                               ),
+                              // Say why the pet pin is missing, or how old it is
+                              if (pet.id != null && hasUserLocation)
+                                StreamBuilder<DateTime?>(
+                                  stream: PetLocationService.getLocationTimestamp(pet.id!),
+                                  builder: (context, t) => PetGpsNote(hasLocation: hasPetLocation, fixTime: t.data),
+                                ),
                               const SizedBox(height: 12),
                               if (!hasUserLocation && !hasPetLocation)
                                 _MapLocationHint(
@@ -567,7 +573,7 @@ class _MapScreenState extends State<MapScreen> {
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
                 ),
-                child: MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty),
+                child: MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty, showPet: hasPetLocation),
               ),
             ),
           // Re-centre button

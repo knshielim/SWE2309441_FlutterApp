@@ -851,5 +851,8 @@
   "saved_offline": "已保存在此手机上，网络恢复后会自动上传。",
   "error_saving_pet": "无法保存宠物",
   "signin_history_note": "此列表包含在这部手机上使用过的所有账号，最新的在最上面。",
-  "signed_out_reinstalled": "由于应用在 {time} 被重新安装，您已退出登录。这种安装方式总会清除登录状态。请重新登录。"
+  "signed_out_reinstalled": "由于应用在 {time} 被重新安装，您已退出登录。这种安装方式总会清除登录状态。请重新登录。",
+  "pet_no_gps": "项圈暂时没有 GPS 位置。GPS 需要能看到天空，在室内通常无法定位。项圈在户外定位后，图钉就会出现。",
+  "pet_gps_old": "图钉显示的是 {time} 的最后 GPS 位置。之后项圈没有 GPS 信号（在室内属正常）。",
+  "no_gps_short": "暂无 GPS"
 }
