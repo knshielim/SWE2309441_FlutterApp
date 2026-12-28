@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:easy_localization/easy_localization.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,7 +90,10 @@ class SessionMonitor {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (uid != null) {
-        if (prefs.getString(_lastUidKey) != uid) await log('Signed in${email == null ? '' : ' as $email'}', now: at0);
+        if (prefs.getString(_lastUidKey) != uid) {
+          await log('Signed in${email == null ? '' : ' as $email'}', now: at0);
+          await prefs.setString(_signedInAtKey, at0.toIso8601String());
+        }
         await prefs.setString(_lastUidKey, uid);
         await prefs.setBool(_manualKey, false);
         // A short gap while the saved user loads is not a sign-out
@@ -102,6 +108,16 @@ class SessionMonitor {
       final manual = prefs.getBool(_manualKey) ?? false;
       if (hadUser && !manual) {
         unexpected.value = at0;
+        // Extra details: how long the sign-in lasted and when the last check worked
+        final fmt = DateFormat('d MMM HH:mm');
+        final since = DateTime.tryParse(prefs.getString(_signedInAtKey) ?? '');
+        final lastOk = DateTime.tryParse(prefs.getString(_lastOkKey) ?? '');
+        if (since != null || lastOk != null) {
+          await log(
+              '${since == null ? '' : 'Was signed in since ${fmt.format(since)}. '}'
+              'Last good sign-in check: ${lastOk == null ? 'none' : fmt.format(lastOk)}',
+              now: at0);
+        }
         await log(
             reinstalledThisStart
                 ? 'Signed out because the app was installed again (Log out was not pressed)'
@@ -135,5 +151,38 @@ class SessionMonitor {
     } catch (e) {
       debugPrint('SessionMonitor: $e');
     }
+  }
+
+  static const _signedInAtKey = 'session_signed_in_at';
+  static const _lastOkKey = 'session_last_check_ok';
+  static DateTime? _lastCheck;
+  static String? _lastError;
+
+  // Ask Firebase to renew the sign-in now, and note the exact reason if it fails.
+  // Runs when the app opens or comes back, at most every 15 minutes.
+  static Future<void> checkSignIn({bool force = false}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final now = DateTime.now();
+    if (!force && _lastCheck != null && now.difference(_lastCheck!) < const Duration(minutes: 15)) return;
+    _lastCheck = now;
+    String? error;
+    try {
+      await user.getIdToken(true).timeout(const Duration(seconds: 20));
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_lastOkKey, now.toIso8601String());
+      if (_lastError != null) await log('Sign-in check OK again');
+      _lastError = null;
+      return;
+    } on FirebaseAuthException catch (e) {
+      error = '${e.code}${e.message == null ? '' : ' (${e.message})'}';
+    } on TimeoutException {
+      error = 'timed out (no internet?)';
+    } catch (e) {
+      error = '$e';
+    }
+    // Only note a new kind of error, so the list does not fill up when offline
+    if (error != _lastError) await log('Sign-in check failed: $error');
+    _lastError = error;
   }
 }

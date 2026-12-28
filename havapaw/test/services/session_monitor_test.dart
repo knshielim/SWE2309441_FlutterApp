@@ -37,7 +37,11 @@ void main() {
     await SessionMonitor.onAuthState('u1', now: t);
     await SessionMonitor.onAuthState(null, now: t.add(const Duration(hours: 1)));
     final h = await SessionMonitor.history();
-    expect(h.map((e) => e.$2), ['Signed out by Firebase (Log out was not pressed)', 'Signed in']);
+    expect(h.map((e) => e.$2), [
+      'Signed out by Firebase (Log out was not pressed)',
+      'Was signed in since 21 Dec 09:00. Last good sign-in check: none',
+      'Signed in',
+    ]);
     expect(SessionMonitor.unexpected.value, t.add(const Duration(hours: 1)));
     await SessionMonitor.clearUnexpected();
     expect(SessionMonitor.unexpected.value, isNull);
