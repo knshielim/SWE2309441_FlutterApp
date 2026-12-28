@@ -104,7 +104,7 @@ class AuthWrapper extends StatefulWidget {
 }
 
 // Keeps track of sign-in changes
-class _AuthWrapperState extends State<AuthWrapper> {
+class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   // Made once, so the login page is not reset on every rebuild
   final Stream<User?> _authChanges = FirebaseAuth.instance.authStateChanges();
   StreamSubscription<User?>? _monitor;
@@ -112,9 +112,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Watch for sign-outs the user did not ask for
     _monitor = FirebaseAuth.instance.authStateChanges().listen((u) {
       SessionMonitor.onAuthState(u?.uid, email: u?.email);
+      // Check the sign-in can still be renewed
+      if (u != null) SessionMonitor.checkSignIn();
       // Turn medication reminders on or off for the signed-in account
       if (u != null) {
         MedicationReminderService.watch(u.uid);
@@ -128,8 +131,15 @@ class _AuthWrapperState extends State<AuthWrapper> {
     });
   }
 
+  // When the app comes back to the front, check the sign-in again
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) SessionMonitor.checkSignIn();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _monitor?.cancel();
     super.dispose();
   }

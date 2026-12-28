@@ -21,56 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
-  DateTime? _signedOutAt; // when the user was signed out without pressing Log out
 
-  @override
-  void initState() {
-    super.initState();
-    SessionMonitor.unexpectedSignOutTime().then((at) {
-      if (mounted && at != null) setState(() => _signedOutAt = at);
-    });
-    // Listen in case the sign-out note arrives late
-    SessionMonitor.unexpected.addListener(_onUnexpected);
-  }
-
-  // Show the sign-out note
-  void _onUnexpected() {
-    if (mounted) setState(() => _signedOutAt = SessionMonitor.unexpected.value);
-  }
-
-  // Show the sign-in history
-  Future<void> _showHistory() async {
-    final items = await SessionMonitor.history();
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('signin_history'.tr()),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: items.isEmpty
-              ? Text('signin_history_empty'.tr())
-              : ListView(
-                  shrinkWrap: true,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text('signin_history_note'.tr(),
-                          style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
-                    ),
-                    for (final (t, e) in items)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text('${DateFormat('d MMM HH:mm:ss').format(t)}  $e',
-                            style: const TextStyle(fontSize: 12.5)),
-                      ),
-                  ],
-                ),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('ok'.tr()))],
-      ),
-    );
-  }
   final _formKey = GlobalKey<FormState>();
 
   // Sign in with email and password
@@ -178,7 +129,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    SessionMonitor.unexpected.removeListener(_onUnexpected);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -310,31 +260,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.textGrey,
                         ),
                       ),
-                      if (_signedOutAt != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightTeal,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.info_outline, color: AppColors.primaryTeal, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  (SessionMonitor.reinstalledThisStart ? 'signed_out_reinstalled' : 'signed_out_unexpectedly').tr(namedArgs: {
-                                    'time': DateFormat('d MMM, HH:mm').format(_signedOutAt!),
-                                  }),
-                                  style: const TextStyle(fontSize: 13, color: AppColors.slateDark),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _emailController,
@@ -503,16 +428,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: TextButton(
-                          onPressed: _showHistory,
-                          child: Text(
-                            'signin_history_button'.tr(),
-                            style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
-                          ),
-                        ),
                       ),
                     ],
                   ),

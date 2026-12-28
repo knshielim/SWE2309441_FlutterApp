@@ -532,8 +532,6 @@ class _HomeTabState extends State<_HomeTab> {
                                     const SizedBox(height: 10),
                                     MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty, showPet: hasPetLocation),
                                   ],
-                                  // Say why the pet pin is missing, or how old it is
-                                  PetGpsNote(hasLocation: hasPetLocation, fixTime: fixTime),
                                   if (!hasUserLocation && !hasPetLocation) ...[
                                     const SizedBox(height: 10),
                                     Text(

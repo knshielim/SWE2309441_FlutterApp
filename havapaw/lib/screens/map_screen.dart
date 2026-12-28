@@ -354,8 +354,6 @@ class _MapScreenState extends State<MapScreen> {
                                   },
                                 ),
                               ),
-                              // Say why the pet pin is missing, or how old it is
-                              if (hasUserLocation || hasPetLocation) PetGpsNote(hasLocation: hasPetLocation, fixTime: fixTime),
                               const SizedBox(height: 12),
                               if (!hasUserLocation && !hasPetLocation)
                                 _MapLocationHint(
