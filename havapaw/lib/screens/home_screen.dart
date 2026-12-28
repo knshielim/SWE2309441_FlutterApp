@@ -328,10 +328,13 @@ class _HomeTabState extends State<_HomeTab> {
                           final geofences = geofenceSnapshot.data ?? [];
                           
                           // Pet's location
-                          return StreamBuilder<LatLng?>(
-                            stream: pet.id != null ? PetLocationService.getPetLocation(pet.id!) : Stream.value(null),
+                          return StreamBuilder<(LatLng, DateTime?)?>(
+                            stream: pet.id != null ? PetLocationService.lastFix(pet.id!) : Stream.value(null),
                             builder: (context, petLocationSnapshot) {
-                              final petLocation = petLocationSnapshot.data;
+                              final petLocation = petLocationSnapshot.data?.$1;
+                              final fixTime = petLocationSnapshot.data?.$2;
+                              // An old position is only where the pet was, not where it is now
+                              final oldFix = fixTime != null && DateTime.now().difference(fixTime) > PetGpsNote.oldAfter;
                               final hasUserLocation = _currentPosition != null &&
                                   _currentPosition!.latitude.isFinite &&
                                   _currentPosition!.longitude.isFinite;
@@ -341,7 +344,7 @@ class _HomeTabState extends State<_HomeTab> {
 
                               // Is the pet outside the safe zone?
                               bool isOutside = false;
-                              if (geofences.isNotEmpty && hasPetLocation) {
+                              if (geofences.isNotEmpty && hasPetLocation && !oldFix) {
                                 isOutside = !GeofenceService.isPetWithinGeofence(petLocation, geofences.first);
                               }
 
@@ -397,6 +400,12 @@ class _HomeTabState extends State<_HomeTab> {
                                             _ZoneChip(icon: Icons.add_location_alt_rounded, label: 'no_safe_zone'.tr(), color: AppColors.textGrey)
                                           else if (!hasPetLocation)
                                             _ZoneChip(icon: Icons.location_disabled_rounded, label: 'no_gps_short'.tr(), color: AppColors.textGrey)
+                                          else if (oldFix)
+                                            _ZoneChip(
+                                              icon: Icons.history_rounded,
+                                              label: 'gps_last_seen'.tr(namedArgs: {'time': CollarStatusBar.timeAgo(fixTime)}),
+                                              color: AppColors.textGrey,
+                                            )
                                           else if (isOutside && !isOnWalk)
                                             _ZoneChip(
                                               icon: Icons.warning_rounded,
@@ -478,7 +487,11 @@ class _HomeTabState extends State<_HomeTab> {
                                                   point: petLocation,
                                                 width: 34,
                                                 height: 34,
-                                                child: PetMapMarker(outside: isOutside && !isOnWalk),
+                                                // Faded when the position is old
+                                                child: Opacity(
+                                                  opacity: oldFix ? 0.5 : 1,
+                                                  child: PetMapMarker(outside: isOutside && !isOnWalk),
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -520,11 +533,7 @@ class _HomeTabState extends State<_HomeTab> {
                                     MapLegend(showYou: hasUserLocation, showZone: geofences.isNotEmpty, showPet: hasPetLocation),
                                   ],
                                   // Say why the pet pin is missing, or how old it is
-                                  if (pet.id != null)
-                                    StreamBuilder<DateTime?>(
-                                      stream: PetLocationService.getLocationTimestamp(pet.id!),
-                                      builder: (context, t) => PetGpsNote(hasLocation: hasPetLocation, fixTime: t.data),
-                                    ),
+                                  PetGpsNote(hasLocation: hasPetLocation, fixTime: fixTime),
                                   if (!hasUserLocation && !hasPetLocation) ...[
                                     const SizedBox(height: 10),
                                     Text(

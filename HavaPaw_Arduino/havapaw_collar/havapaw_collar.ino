@@ -430,6 +430,21 @@ void updateGps() {
     lastFixMs = millis();
     haveFix = true;
   }
+
+  // Every 30 seconds, print the GPS status to find out why there is no position
+  static unsigned long lastGpsLogMs = 0;
+  if (millis() - lastGpsLogMs > 30000) {
+    lastGpsLogMs = millis();
+    if (gps.charsProcessed() < 10) {
+      // Nothing from the module at all: check power and the TX/RX wires
+      Serial.println("[GPS] no data from the GPS module: check its power and that GPS TX goes to ESP32 pin 16");
+    } else {
+      Serial.printf("[GPS] satellites=%u fix=%s chars=%lu bad=%lu\n",
+                    gps.satellites.isValid() ? (unsigned)gps.satellites.value() : 0,
+                    gps.location.isValid() ? "yes" : "no (needs open sky, first fix can take 5-15 min)",
+                    (unsigned long)gps.charsProcessed(), (unsigned long)gps.failedChecksum());
+    }
+  }
 }
 
 // Main loop

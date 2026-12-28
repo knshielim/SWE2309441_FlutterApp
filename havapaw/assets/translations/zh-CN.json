@@ -854,5 +854,6 @@
   "signed_out_reinstalled": "由于应用在 {time} 被重新安装，您已退出登录。这种安装方式总会清除登录状态。请重新登录。",
   "pet_no_gps": "项圈暂时没有 GPS 位置。GPS 需要能看到天空，在室内通常无法定位。项圈在户外定位后，图钉就会出现。",
   "pet_gps_old": "图钉显示的是 {time} 的最后 GPS 位置。之后项圈没有 GPS 信号（在室内属正常）。",
-  "no_gps_short": "暂无 GPS"
+  "no_gps_short": "暂无 GPS",
+  "gps_last_seen": "最后 GPS：{time}"
 }
