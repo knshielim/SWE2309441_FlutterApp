@@ -115,7 +115,8 @@ class SessionMonitor {
         if (since != null || lastOk != null) {
           await log(
               '${since == null ? '' : 'Was signed in since ${fmt.format(since)}. '}'
-              'Last good sign-in check: ${lastOk == null ? 'none' : fmt.format(lastOk)}',
+              'Last good sign-in check: ${lastOk == null ? 'none' : fmt.format(lastOk)}. '
+              'App was ${appInBackground ? 'in the background' : 'open'}.',
               now: at0);
         }
         await log(
@@ -152,6 +153,9 @@ class SessionMonitor {
       debugPrint('SessionMonitor: $e');
     }
   }
+
+  // Set by the app when it goes to the background or comes back
+  static bool appInBackground = false;
 
   static const _signedInAtKey = 'session_signed_in_at';
   static const _lastOkKey = 'session_last_check_ok';
