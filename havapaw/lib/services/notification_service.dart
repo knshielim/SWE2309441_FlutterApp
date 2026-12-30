@@ -2,14 +2,12 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../firebase_options.dart';
 
 const AndroidNotificationChannel _androidChannel = AndroidNotificationChannel(
   'havapaw_channel',
@@ -18,12 +16,9 @@ const AndroidNotificationChannel _androidChannel = AndroidNotificationChannel(
   importance: Importance.max,
 );
 
-// Handle notifications while the app is closed
-@pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-}
+// No background message handler on purpose: alerts carry their own title and text,
+// so Android shows them while the app is closed. A handler would start a second copy
+// of Firebase for every alert, which may sign the app out.
 
 // Sets up notifications
 class NotificationService {

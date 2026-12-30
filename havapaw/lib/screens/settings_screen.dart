@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import '../services/session_monitor.dart';
 import 'account_settings_screen.dart';
 import 'language_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -366,11 +365,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () {},
           ),
           _SettingsTile(
-            icon: Icons.history_rounded,
-            label: 'signin_history'.tr(),
-            onTap: () => _showSignInHistory(context),
-          ),
-          _SettingsTile(
             icon: Icons.privacy_tip_outlined,
             label: 'privacy_policy'.tr(),
             onTap: () {
@@ -447,35 +441,6 @@ class _SectionHeader extends StatelessWidget {
       ),
     );
   }
-}
-
-// Show the sign-in history saved on this phone
-Future<void> _showSignInHistory(BuildContext context) async {
-  await SessionMonitor.checkSignIn(force: true);
-  final items = await SessionMonitor.history();
-  if (!context.mounted) return;
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('signin_history'.tr()),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: items.isEmpty
-            ? Text('signin_history_empty'.tr())
-            : ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final (t, e) in items)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text('${DateFormat('d MMM HH:mm').format(t)}  $e', style: const TextStyle(fontSize: 12.5)),
-                    ),
-                ],
-              ),
-      ),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('ok'.tr()))],
-    ),
-  );
 }
 
 // One settings row

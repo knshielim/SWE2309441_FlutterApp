@@ -39,7 +39,7 @@ void main() {
     final h = await SessionMonitor.history();
     expect(h.map((e) => e.$2), [
       'Signed out by Firebase (Log out was not pressed)',
-      'Was signed in since 21 Dec 09:00. Last good sign-in check: none',
+      'Was signed in since 21 Dec 09:00. Last good sign-in check: none. App was open.',
       'Signed in',
     ]);
     expect(SessionMonitor.unexpected.value, t.add(const Duration(hours: 1)));
